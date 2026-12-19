@@ -1,6 +1,6 @@
 # M1 · 任务模型与基础 UI（task-model-ui）
 
-> 前置里程碑：M0 ｜ 后续里程碑：M2 ｜ 文档状态：未开始
+> 前置里程碑：M0 ｜ 后续里程碑：M2 ｜ 文档状态：待验收（2026-12-19）
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md` 第 3、4、7 节
 
 ---
@@ -314,11 +314,20 @@ fun HomeScreen(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewMod
 ```
 ### M1 阶段总结
 - 完成的功能：F1-1 ~ F1-8
+  - F1-1 `libs.versions.toml` 新增 lifecycle-viewmodel-compose / lifecycle-runtime-compose（2.9.0），`lifecycleRuntimeKtx` 升到 2.9.0；`app/build.gradle.kts` 加两个 implementation
+  - F1-2 `model/Task.kt`：`Priority`（高/中/低）、`TaskStatus`（待开始/进行中/已完成）、`Task`（10 个字段，与契约 4.1 一致，无 Room 注解）
+  - F1-3 `model/Category.kt`：`DEFAULT = "其他"`、`PRESETS = ["学习", "工作", "生活", "其他"]`
+  - F1-4 `util/TimeUtils.kt`：`formatDateTime`（未设置/今天/明天/完整日期，24 小时制，可注入 `now`）、`formatFull`
+  - F1-5 `TimeUtilsTest` 9 个用例全通过（另 ExampleUnitTest 1 个通过）
+  - F1-6 `HomeViewModel`：`MutableStateFlow(sampleTasks)` → 只读 `StateFlow<List<Task>>`，4 条示例任务 id 1–4
+  - F1-7 `TaskItem`（Card + Checkbox + 标题 + 带色信息行；已完成删除线/降透明；标题最多 2 行省略）与 `HomeScreen`（Scaffold + TopAppBar "我的任务" + LazyColumn + 空态"暂无任务"）
+  - F1-8 `MainActivity` 改为 `ToDoTheme { HomeScreen() }`，移除 M0 的 `StartScreen`
 - 新增文件：model/Task.kt、model/Category.kt、util/TimeUtils.kt、ui/home/HomeViewModel.kt、ui/home/TaskItem.kt、ui/home/HomeScreen.kt、test/.../TimeUtilsTest.kt
-- 修改文件：libs.versions.toml、app/build.gradle.kts、MainActivity.kt
-- 核心技术知识：（data class/enum、ViewModel、StateFlow、collectAsStateWithLifecycle、LazyColumn、TimeUtils、JUnit）
-- 重要执行流程：HomeViewModel.tasks(StateFlow) → collectAsStateWithLifecycle → LazyColumn → TaskItem
-- 已知问题：（示例数据为硬编码，M2 移除）
+- 修改文件：gradle/libs.versions.toml、app/build.gradle.kts、MainActivity.kt
+- 核心技术知识：data class/copy/默认与命名参数、enum class 带属性、object 单例、LocalDateTime 与 DateTimeFormatter、ViewModel、MutableStateFlow/StateFlow/asStateFlow、collectAsStateWithLifecycle、LazyColumn 与 key、Scaffold/TopAppBar、状态提升、buildAnnotatedString、JUnit 单元测试
+- 重要执行流程：MainActivity → ToDoTheme → HomeScreen → viewModel() 创建 HomeViewModel → tasks(StateFlow) → collectAsStateWithLifecycle 收集为 State → tasks 为空显示"暂无任务"，非空 LazyColumn(items key=id) → TaskItem(task)
+- 测试结果：`./gradlew :app:assembleDebug` BUILD SUCCESSFUL；`./gradlew :app:testDebugUnitTest` 全部通过（10/10）；Pixel_6 模拟器（Android 14 / API 34）运行验证：4 条示例任务顺序与样式正确（优先级高红/中/低蓝、已完成勾选+删除线+变淡、今天/明天/未设置/完整日期格式正确）、深色模式颜色正常、横屏正常、超长标题两行省略号、空列表显示"暂无任务"（临时改空后已恢复）、crash logcat 无记录
+- 已知问题：示例数据为硬编码，M2 接入仓库后移除；模拟器 API 34 低于 targetSdk 37，仅用于运行验证
 - Git Commit：feat(M1): add task model, time utils and basic home list UI
 - 下一阶段目标：M2 任务创建、编辑、删除（导航、内存仓库、编辑页、详情页、共享组件）
 ```
