@@ -1,6 +1,6 @@
 # M0 · 项目初始化与工程认知（project-structure）
 
-> 前置里程碑：无 ｜ 后续里程碑：M1 ｜ 文档状态：未开始
+> 前置里程碑：无 ｜ 后续里程碑：M1 ｜ 文档状态：已验收（2026-12-19）
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md`
 
 ---
@@ -220,12 +220,18 @@
 
 ```
 ### M0 阶段总结
-- 完成的功能：F0-1 ~ F0-6（逐项列出实际完成情况）
-- 新增文件：无 / （实际）
+- 完成的功能：
+  - F0-1 `./gradlew :app:assembleDebug` 输出 BUILD SUCCESSFUL
+  - F0-2 在 Pixel_6 模拟器（Android 14 / API 34）上 `installDebug` 并启动，显示 "JustToDo" 与 "工程初始化完成"
+  - F0-3 完成工程文件导览讲解（Gradle 三文件、版本目录、Manifest、res、theme、wrapper）
+  - F0-4 `MainActivity.kt` 模板 Greeting 替换为 `StartScreen`（Scaffold + 居中 Column + 两行 Text + Preview）
+  - F0-5 确认 architecture.md 第 3 节包结构蓝图与文件所有权表
+  - F0-6 仓库已存在（初始提交 6c23997 "first commit" 已推送 origin/main）；M0 变更已验收，由用户手动提交
+- 新增文件：无
 - 修改文件：MainActivity.kt
-- 核心技术知识：（Gradle 结构、版本目录、Manifest、Compose 入口、Preview、构建任务）
-- 重要执行流程：MainActivity.onCreate → setContent → ToDoTheme → StartScreen → 屏幕渲染
-- 已知问题：（如有）
+- 核心技术知识：Gradle 多模块与版本目录、Manifest 与资源、Compose 入口三件套、声明式 UI 与重组、Modifier 链式顺序、Scaffold innerPadding、@Preview、构建任务
+- 重要执行流程：MainActivity.onCreate → enableEdgeToEdge → setContent → ToDoTheme → StartScreen → Scaffold → Column（水平/垂直居中）→ 两行 Text
+- 已知问题：无（模板测试文件按要求保留；模拟器 API 34 低于 targetSdk 37，仅用于运行验证）
 - Git Commit：chore: M0 verify project setup and document engineering structure
 - 下一阶段目标：M1 任务模型与基础 UI（Task/Priority/TaskStatus/Category、TimeUtils、HomeScreen 示例列表）
 ```
