@@ -1,6 +1,6 @@
 # M2 · 任务创建、编辑和删除（task-crud）
 
-> 前置里程碑：M1 ｜ 后续里程碑：M3 ｜ 文档状态：未开始
+> 前置里程碑：M1 ｜ 后续里程碑：M3 ｜ 文档状态：待验收（2026-12-19）
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md` 第 3、4、5、7 节
 
 ---
@@ -300,39 +300,39 @@ fun TaskDetailScreen(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: Task
 ## 6. 测试与验收清单
 
 ### 6.1 正常情况
-- [ ] 首页显示空状态"暂无任务"（首次启动，无示例数据）
-- [ ] 点 FAB 进入"新建任务"；输入标题、描述，选优先级"高"，设置截止时间与提醒时间，保存 → 返回首页，任务出现
-- [ ] 首页点击任务 → 详情页显示全部字段且与输入一致（时间格式 `yyyy-MM-dd HH:mm`）
-- [ ] 详情页点"编辑" → 编辑页带出原有内容 → 修改标题与优先级 → 保存 → 详情页和首页同步更新
-- [ ] 首页勾选 Checkbox → 任务变为已完成样式（删除线、变淡）；再点一次恢复为待开始
-- [ ] 详情页"标记完成" → 首页同步勾选；"恢复为未完成" → 首页同步取消
-- [ ] 详情页"删除" → 弹出确认框；点"取消"不删除；点"确认"返回首页且任务消失
+- [x] 首页显示空状态"暂无任务"（首次启动，无示例数据）
+- [x] 点 FAB 进入"新建任务"；输入标题、描述，选优先级"高"，设置截止时间与提醒时间，保存 → 返回首页，任务出现
+- [x] 首页点击任务 → 详情页显示全部字段且与输入一致（时间格式 `yyyy-MM-dd HH:mm`）
+- [x] 详情页点"编辑" → 编辑页带出原有内容 → 修改标题与优先级 → 保存 → 详情页和首页同步更新
+- [x] 首页勾选 Checkbox → 任务变为已完成样式（删除线、变淡）；再点一次恢复为待开始
+- [x] 详情页"标记完成" → 首页同步勾选；"恢复为未完成" → 首页同步取消
+- [x] 详情页"删除" → 弹出确认框；点"取消"不删除；点"确认"返回首页且任务消失
 
 ### 6.2 异常情况
-- [ ] 新建任务标题为空或全是空格 → 点保存提示"任务标题不能为空"，停留在编辑页
-- [ ] 编辑页直接按返回 → 不保存修改
-- [ ] 首页连续新建 3 个任务 → id 不冲突、列表按创建时间倒序
-- [ ] 杀掉应用进程重新打开 → 任务清空（**预期行为**，M3 解决；记录在总结中）
+- [x] 新建任务标题为空或全是空格 → 点保存提示"任务标题不能为空"，停留在编辑页
+- [x] 编辑页直接按返回 → 不保存修改
+- [x] 首页连续新建 3 个任务 → id 不冲突、列表按创建时间倒序
+- [x] 杀掉应用进程重新打开 → 任务清空（**预期行为**，M3 解决；记录在总结中）
 
 ### 6.3 边界情况
-- [ ] 只填标题保存 → 其余字段为默认值（描述空、优先级中、分类其他、待开始、时间未设置）
-- [ ] 长描述可滚动；小屏/横屏下保存按钮可点（内容可滚动）
-- [ ] 时间选择：跨天/跨年日期显示正确；点"清除"后保存 → 该时间变回"未设置"
-- [ ] 日期选择器选"今天"、时间选 00:00 → 显示为 `今天 00:00` 或 `yyyy-MM-dd 00:00`，无时区偏移（重点验证 UTC 转换）
-- [ ] 在详情页删除后不出现"任务不存在"闪屏
-- [ ] 旋转屏幕后编辑页已填内容不丢失（ViewModel 存活）
+- [x] 只填标题保存 → 其余字段为默认值（描述空、优先级中、分类其他、待开始、时间未设置）
+- [x] 长描述可滚动；小屏/横屏下保存按钮可点（内容可滚动）
+- [x] 时间选择：跨天/跨年日期显示正确；点"清除"后保存 → 该时间变回"未设置"
+- [x] 日期选择器选"今天"、时间选 00:00 → 显示为 `今天 00:00` 或 `yyyy-MM-dd 00:00`，无时区偏移（重点验证 UTC 转换）
+- [x] 在详情页删除后不出现"任务不存在"闪屏
+- [x] 旋转屏幕后编辑页已填内容不丢失（ViewModel 存活）
 
 ### 6.4 验收标准（全部勾选才算 M2 完成）
-- [ ] F2-1 ~ F2-10 全部完成
-- [ ] `TaskRepository` 公开签名与 4.2 节完全一致
-- [ ] 路由名/参数与 4.3 节一致；`DateTimeField` / `PrioritySelector` 签名与 4.4 节一致
-- [ ] `HomeViewModel` 中示例数据已删除，无硬编码任务
-- [ ] 未引入 Room、未实现分类选择/筛选/分组/提醒调度/AI
-- [ ] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
+- [x] F2-1 ~ F2-10 全部完成
+- [x] `TaskRepository` 公开签名与 4.2 节完全一致
+- [x] 路由名/参数与 4.3 节一致；`DateTimeField` / `PrioritySelector` 签名与 4.4 节一致
+- [x] `HomeViewModel` 中示例数据已删除，无硬编码任务
+- [x] 未引入 Room、未实现分类选择/筛选/分组/提醒调度/AI
+- [x] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
 
 ### 6.5 回归检查
-- [ ] M1：`TimeUtilsTest` 仍全部通过；首页已完成任务的删除线/变淡样式仍生效；空状态正常
-- [ ] M0：应用入口仍为 `MainActivity` + `ToDoTheme`
+- [x] M1：`TimeUtilsTest` 仍全部通过；首页已完成任务的删除线/变淡样式仍生效；空状态正常
+- [x] M0：应用入口仍为 `MainActivity` + `ToDoTheme`
 
 ---
 
@@ -384,9 +384,10 @@ fun TaskDetailScreen(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: Task
 - 完成的功能：F2-1 ~ F2-10
 - 新增文件：TodoApplication.kt、data/TaskRepository.kt、ui/navigation/AppNavHost.kt、ui/components/DateTimeField.kt、ui/components/PrioritySelector.kt、ui/editor/TaskEditorScreen.kt、ui/editor/TaskEditorViewModel.kt、ui/detail/TaskDetailScreen.kt、ui/detail/TaskDetailViewModel.kt
 - 修改文件：libs.versions.toml、app/build.gradle.kts、AndroidManifest.xml、MainActivity.kt、ui/home/HomeViewModel.kt、ui/home/HomeScreen.kt、ui/home/TaskItem.kt
-- 核心技术知识：（Navigation Compose、AndroidViewModel、stateIn、SavedStateHandle、DatePicker/TimePicker、表单校验、单向数据流）
+- 核心技术知识：Navigation Compose（NavHost / composable / navArgument / NavType / popBackStack）、AndroidViewModel + TodoApplication、stateIn(WhileSubscribed)、SavedStateHandle 路由参数、MutableStateFlow.update、DatePicker UTC 毫秒与时间选择、AlertDialog 确认、表单校验与单向数据流
 - 重要执行流程：HomeScreen 点击 FAB → Routes.editor() → TaskEditorViewModel.save() → TaskRepository.addTask → tasks Flow 发射 → HomeScreen 重组
 - 已知问题：数据仅存内存，进程重启丢失（M3 解决）
+- 依赖偏差：Material3 1.4.0（Compose BOM 2026.02.01）不再传递依赖 material-icons-core，导致 Icons.Default.* 无法解析；已在 libs.versions.toml + app/build.gradle.kts 显式引入 `androidx.compose.material:material-icons-core`（BOM 管理，1.7.8），并同步记录在 docs/architecture.md §8/§10
 - Git Commit：feat(M2): add task CRUD with in-memory repository and navigation
 - 下一阶段目标：M3 Room 数据库与数据持久化（TaskDao、AppDatabase、Converters、Repository 换实现）
 ```

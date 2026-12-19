@@ -1,5 +1,6 @@
 package com.lyon.todo.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,17 +29,28 @@ import com.lyon.todo.util.TimeUtils
 import java.time.LocalDateTime
 
 @Composable
-fun TaskItem(task: Task, modifier: Modifier = Modifier) {
+fun TaskItem(
+    task: Task,
+    onToggleComplete: (Task) -> Unit,
+    onClick: (Task) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val isDone = task.status == TaskStatus.DONE
     val variantColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onClick(task) }
+    ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // M1 只展示完成状态；onCheckedChange = null 表示不可点击，M2 接交互
-            Checkbox(checked = isDone, onCheckedChange = null)
+            Checkbox(
+                checked = isDone,
+                onCheckedChange = { onToggleComplete(task) }
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -94,6 +106,8 @@ private fun TaskItemPreview() {
                 priority = Priority.HIGH,
                 dueAt = LocalDateTime.now().plusDays(1)
             ),
+            onToggleComplete = {},
+            onClick = {},
             modifier = Modifier.padding(16.dp)
         )
     }

@@ -1,0 +1,110 @@
+package com.lyon.todo.ui.editor
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.lyon.todo.TodoApplication
+import com.lyon.todo.model.Priority
+import com.lyon.todo.model.Task
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+
+data class TaskEditorUiState(
+    val isEditMode: Boolean = false,
+    val title: String = "",
+    val description: String = "",
+    val priority: Priority = Priority.MEDIUM,
+    val dueAt: LocalDateTime? = null,
+    val remindAt: LocalDateTime? = null,
+    val error: String? = null,
+    val saved: Boolean = false
+)
+
+class TaskEditorViewModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle
+) : AndroidViewModel(application) {
+
+    private val repository = (application as TodoApplication).taskRepository
+    private val taskId: Long = savedStateHandle.get<Long>("taskId") ?: -1L
+
+    private val _uiState = MutableStateFlow(TaskEditorUiState(isEditMode = taskId != -1L))
+    val uiState: StateFlow<TaskEditorUiState> = _uiState.asStateFlow()
+
+    init {
+        if (taskId != -1L) {
+            viewModelScope.launch {
+                val task = repository.getTask(taskId)
+                if (task != null) {
+                    _uiState.update {
+                        it.copy(
+                            title = task.title,
+                            description = task.description,
+                            priority = task.priority,
+                            dueAt = task.dueAt,
+                            remindAt = task.remindAt
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun onTitleChange(value: String) = _uiState.update { it.copy(title = value, error = null) }
+
+    fun onDescriptionChange(value: String) = _uiState.update { it.copy(description = value) }
+
+    fun onPriorityChange(value: Priority) = _uiState.update { it.copy(priority = value) }
+
+    fun onDueAtChange(value: LocalDateTime?) = _uiState.update { it.copy(dueAt = value) }
+
+    fun onRemindAtChange(value: LocalDateTime?) = _uiState.update { it.copy(remindAt = value) }
+
+    fun consumeError() = _uiState.update { it.copy(error = null) }
+
+    fun save() {
+        val state = _uiState.value
+        if (state.saved) return
+
+        val title = state.title.trim()
+        if (title.isEmpty()) {
+            _uiState.update { it.copy(error = "任务标题不能为空") }
+            return
+        }
+
+        viewModelScope.launch {
+            if (taskId == -1L) {
+                repository.addTask(
+                    Task(
+                        title = title,
+                        description = state.description.trim(),
+                        priority = state.priority,
+                        dueAt = state.dueAt,
+                        remindAt = state.remindAt
+                    )
+                )
+            } else {
+                val existing = repository.getTask(taskId)
+                if (existing == null) {
+                    _uiState.update { it.copy(error = "任务不存在或已被删除") }
+                    return@launch
+                }
+                repository.updateTask(
+                    existing.copy(
+                        title = title,
+                        description = state.description.trim(),
+                        priority = state.priority,
+                        dueAt = state.dueAt,
+                        remindAt = state.remindAt
+                    )
+                )
+            }
+            _uiState.update { it.copy(saved = true) }
+        }
+    }
+}

@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.lyon.todo.ui.home.HomeScreen
+import com.lyon.todo.ui.navigation.AppNavHost
 import com.lyon.todo.ui.theme.ToDoTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ToDoTheme {
-                HomeScreen()
+                AppNavHost()
             }
         }
     }
