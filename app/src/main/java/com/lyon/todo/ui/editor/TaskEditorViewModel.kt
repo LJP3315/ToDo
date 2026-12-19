@@ -35,7 +35,11 @@ class TaskEditorViewModel(
 ) : AndroidViewModel(application) {
 
     private val repository = (application as TodoApplication).taskRepository
+    private val reminderScheduler = (application as TodoApplication).reminderScheduler
     private val taskId: Long = savedStateHandle.get<Long>("taskId") ?: -1L
+
+    private val _exactAlarmAllowed = MutableStateFlow(true)
+    val exactAlarmAllowed: StateFlow<Boolean> = _exactAlarmAllowed.asStateFlow()
 
     private val _uiState = MutableStateFlow(TaskEditorUiState(isEditMode = taskId != -1L))
     val uiState: StateFlow<TaskEditorUiState> = _uiState.asStateFlow()
@@ -87,6 +91,11 @@ class TaskEditorViewModel(
     fun onRemindAtChange(value: LocalDateTime?) = _uiState.update { it.copy(remindAt = value) }
 
     fun consumeError() = _uiState.update { it.copy(error = null) }
+
+    /** 从系统设置返回后必须重新查询，权限状态不会自动通知应用 */
+    fun refreshPermissionState() {
+        _exactAlarmAllowed.value = reminderScheduler.canScheduleExactAlarms()
+    }
 
     fun save() {
         val state = _uiState.value

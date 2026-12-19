@@ -16,6 +16,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun getById(id: Long): Task?
 
+    /** 全量快照（非 Flow），应用启动/开机时重排提醒用 */
+    @Query("SELECT * FROM tasks")
+    suspend fun getAllOnce(): List<Task>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(task: Task): Long        // 返回自增主键
 

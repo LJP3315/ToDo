@@ -6,16 +6,18 @@ import com.lyon.todo.data.local.TaskDao
 import com.lyon.todo.model.Category
 import com.lyon.todo.model.Task
 import com.lyon.todo.model.TaskStatus
+import com.lyon.todo.reminder.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
 
 /**
- * 唯一的数据入口。M3 起由 Room 持久化，M4 增加自定义分类。
+ * 唯一的数据入口。M3 起由 Room 持久化，M4 增加自定义分类，M5 在每个写操作内同步提醒。
  */
 class TaskRepository(
     private val taskDao: TaskDao,
-    private val categoryDao: CategoryDao
+    private val categoryDao: CategoryDao,
+    private val reminderScheduler: ReminderScheduler
 ) {
 
     /** 全部任务，按 createdAt 降序（相同则 id 降序） */
@@ -31,14 +33,20 @@ class TaskRepository(
 
     suspend fun getTask(id: Long): Task? = taskDao.getById(id)
 
-    suspend fun addTask(task: Task): Long = taskDao.insert(task.copy(id = 0))
+    suspend fun addTask(task: Task): Long {
+        val newId = taskDao.insert(task.copy(id = 0))
+        syncReminder(task.copy(id = newId))
+        return newId
+    }
 
     suspend fun updateTask(task: Task) {
         taskDao.update(task)
+        syncReminder(task)
     }
 
     suspend fun deleteTask(id: Long) {
         taskDao.deleteById(id)
+        reminderScheduler.cancel(id)
     }
 
     /** completedAt 规则统一在这里维护，所有页面共用 */
@@ -57,5 +65,24 @@ class TaskRepository(
         val trimmed = name.trim()
         if (trimmed.isEmpty() || trimmed.length > 10 || Category.isPreset(trimmed)) return
         categoryDao.insert(CategoryEntity(trimmed))
+    }
+
+    /** 应用启动/开机时调用：闹钟不持久，系统重启或强停后必须重排 */
+    suspend fun rescheduleAllReminders() {
+        val now = LocalDateTime.now()
+        taskDao.getAllOnce().forEach { syncReminder(it, now) }
+    }
+
+    /**
+     * 提醒同步规则（唯一调度点，updateStatus 经 updateTask 自动生效）：
+     * 无提醒时间、已完成、时间已过 → 取消；否则安排。
+     */
+    private fun syncReminder(task: Task, now: LocalDateTime = LocalDateTime.now()) {
+        val remindAt = task.remindAt
+        if (remindAt == null || task.status == TaskStatus.DONE || !remindAt.isAfter(now)) {
+            reminderScheduler.cancel(task.id)
+        } else {
+            reminderScheduler.schedule(task.id, task.title, remindAt)
+        }
     }
 }

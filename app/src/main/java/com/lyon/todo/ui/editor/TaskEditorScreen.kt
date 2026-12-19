@@ -1,5 +1,10 @@
 package com.lyon.todo.ui.editor
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,17 +22,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lyon.todo.ui.components.CategorySelector
 import com.lyon.todo.ui.components.DateTimeField
 import com.lyon.todo.ui.components.PrioritySelector
+import java.time.LocalDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,6 +46,14 @@ fun TaskEditorScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val exactAlarmAllowed by viewModel.exactAlarmAllowed.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // 从系统设置返回页面时刷新权限状态：此时 onResume 比 LaunchedEffect(Unit) 可靠
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshPermissionState()
+        onPauseOrDispose { }
+    }
 
     LaunchedEffect(uiState.saved) {
         if (uiState.saved) onBack()
@@ -107,11 +124,66 @@ fun TaskEditorScreen(
                 value = uiState.remindAt,
                 onChange = viewModel::onRemindAtChange
             )
+            ReminderHints(
+                remindAt = uiState.remindAt,
+                exactAlarmAllowed = exactAlarmAllowed,
+                onOpenExactAlarmSettings = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val intent = Intent(
+                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            // 个别系统没有该设置页：保持提示即可，不崩溃
+                        }
+                    }
+                }
+            )
             Button(
                 onClick = viewModel::save,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("保存")
+            }
+        }
+    }
+}
+
+/**
+ * 两条互不排斥的提示：时间已过、无精确闹钟权限。
+ * 只做提示，不阻塞保存——调度由 Repository 决定。
+ */
+@Composable
+private fun ReminderHints(
+    remindAt: LocalDateTime?,
+    exactAlarmAllowed: Boolean,
+    onOpenExactAlarmSettings: () -> Unit
+) {
+    if (remindAt == null) return
+
+    // 重组时重新取值：页面停留期间时间会流逝，提示需要随之刷新
+    val isPast = remindAt.isBefore(LocalDateTime.now())
+    val needExactPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactAlarmAllowed
+    if (!isPast && !needExactPermission) return
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (isPast) {
+            Text(
+                text = "提醒时间已过，保存后不会触发提醒",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        if (needExactPermission) {
+            Text(
+                text = "未授予精确闹钟权限，提醒可能延迟几分钟",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = onOpenExactAlarmSettings) {
+                Text("去授权")
             }
         }
     }
