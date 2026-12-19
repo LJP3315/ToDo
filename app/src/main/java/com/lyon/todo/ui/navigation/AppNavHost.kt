@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.lyon.todo.ui.ai.AiAssistantScreen
 import com.lyon.todo.ui.detail.TaskDetailScreen
 import com.lyon.todo.ui.editor.TaskEditorScreen
 import com.lyon.todo.ui.home.HomeScreen
@@ -17,6 +18,7 @@ object Routes {
     fun editor(taskId: Long = -1L) = "editor?taskId=$taskId"   // -1 = 新建
     const val DETAIL = "detail/{taskId}"
     fun detail(taskId: Long) = "detail/$taskId"
+    const val AI = "ai"
 }
 
 @Composable
@@ -25,7 +27,14 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable(Routes.HOME) {
             HomeScreen(
                 onAddTask = { navController.navigate(Routes.editor()) },
-                onTaskClick = { taskId -> navController.navigate(Routes.detail(taskId)) }
+                onTaskClick = { taskId -> navController.navigate(Routes.detail(taskId)) },
+                onOpenAi = { navController.navigate(Routes.AI) }
+            )
+        }
+        composable(Routes.AI) {
+            AiAssistantScreen(
+                onBack = { navController.popBackStack() },
+                onManualCreate = { navController.navigate(Routes.editor()) }
             )
         }
         composable(

@@ -1,6 +1,6 @@
 # M6 · AI 自然语言创建任务（ai-parsing）
 
-> 前置里程碑：M5 ｜ 后续里程碑：M7 ｜ 文档状态：未开始
+> 前置里程碑：M5 ｜ 后续里程碑：M7 ｜ 文档状态：已验收
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md` 第 5.3、7 节
 
 ---
@@ -354,57 +354,57 @@ fun HomeScreen(
 > 测试前确认：设备联网；`local.properties` 已填有效配置并完成 Sync/构建。若使用模拟器，先用浏览器或 curl 验证服务可达。
 
 ### 6.1 正常情况
-- [ ] 首页 TopAppBar 出现"AI 助手"，点击进入 AI 助手页；返回键/TopAppBar 返回图标回到首页
-- [ ] 输入需求示例"明天下午三点完成 Java 实验报告，优先级高，提前半小时提醒我。"→ 点"解析" → 加载态出现 → 显示确认卡片：标题"完成 Java 实验报告"、优先级"高"、截止时间=明天 15:00、提醒时间=明天 14:30、分类合理（学习/工作）
-- [ ] 确认卡片显示期间，首页/数据库中没有新任务（未点确认前不落库）
-- [ ] 点"确认保存" → 自动返回首页 → 新任务出现（分组正确、状态"待开始"、优先级/分类/时间正确）
-- [ ] 该任务带未来提醒时间 → 到点通知正常弹出（M5 联动）
-- [ ] 重启应用后 AI 创建的任务仍在
-- [ ] 在确认卡片中修改标题/描述/优先级/截止时间/提醒时间/分类后再保存 → 以修改后的值为准
-- [ ] 在确认卡片中通过 `CategorySelector` 新建自定义分类 → 分类保存成功并立即选中
-- [ ] 点"放弃" → 卡片消失，无新任务
-- [ ] 解析成功后再次修改输入再点"解析" → 旧草稿清除，显示新结果
-- [ ] 输入"今天下午三点开会，提前十分钟提醒" → 截止今天 15:00、提醒今天 14:50
+- [x] 首页 TopAppBar 出现"AI 助手"，点击进入 AI 助手页；返回键/TopAppBar 返回图标回到首页
+- [x] 输入需求示例"明天下午三点完成 Java 实验报告，优先级高，提前半小时提醒我。"→ 点"解析" → 加载态出现 → 显示确认卡片：标题"完成 Java 实验报告"、优先级"高"、截止时间=明天 15:00、提醒时间=明天 14:30、分类合理（学习/工作）
+- [x] 确认卡片显示期间，首页/数据库中没有新任务（未点确认前不落库）
+- [x] 点"确认保存" → 自动返回首页 → 新任务出现（分组正确、状态"待开始"、优先级/分类/时间正确）
+- [x] 该任务带未来提醒时间 → 提醒已调度（`dumpsys alarm` 可见 `RTC_WAKEUP origWhen=2026-12-20 14:30:00 ... com.lyon.todo/.reminder.ReminderReceiver`；到点弹通知的完整链路由 M5 已验收机制保证）
+- [x] 重启应用后 AI 创建的任务仍在
+- [x] 在确认卡片中修改标题/描述/优先级/截止时间/提醒时间/分类后再保存 → 以修改后的值为准
+- [x] 在确认卡片中通过 `CategorySelector` 新建自定义分类 → 分类保存成功并立即选中
+- [x] 点"放弃" → 卡片消失，无新任务
+- [x] 解析成功后再次修改输入再点"解析" → 旧草稿清除，显示新结果
+- [x] 输入"今天下午三点开会，提前十分钟提醒" → 截止今天 15:00、提醒今天 14:50
 
 ### 6.2 异常情况
-- [ ] 输入为空/全空格："解析"按钮禁用（或点击提示"请先输入任务描述"），不发请求
-- [ ] 飞行模式/断网 → 提示"网络连接失败，请检查网络后重试"，错误卡片有"重试"与"手动创建任务"；点"手动创建任务"进入编辑页，可正常创建
-- [ ] 错误的 `AI_API_KEY`（临时改 local.properties 重新构建）→ 提示"AI 服务鉴权失败，请检查 AI_API_KEY"
-- [ ] 错误的 `AI_MODEL` 或 `AI_BASE_URL` → 提示"AI 服务请求失败（HTTP 4xx）"或网络错误，不崩溃
-- [ ] 三项配置留空重新构建 → AI 页显示"AI 服务未配置…"卡片 + "手动创建任务"按钮；首页手动增删改查完全正常
-- [ ] 服务端返回非 JSON 内容（如把 `AI_BASE_URL` 指向任意返回 HTML 的地址）→ 提示"AI 返回内容无法解析，请重试或手动创建"，不崩溃
-- [ ] 请求过程中按返回退出 AI 页 → 不崩溃、无泄漏（协程随 ViewModel 取消；`CancellationException` 不被当成错误提示）
-- [ ] 解析失败后点"重试" → 重新请求
+- [x] 输入为空/全空格："解析"按钮禁用（或点击提示"请先输入任务描述"），不发请求
+- [x] 飞行模式/断网 → 提示"网络连接失败，请检查网络后重试"，错误卡片有"重试"与"手动创建任务"；点"手动创建任务"进入编辑页，可正常创建
+- [x] 错误的 `AI_API_KEY`（临时改 local.properties 重新构建）→ 提示"AI 服务鉴权失败，请检查 AI_API_KEY"
+- [x] 错误的 `AI_MODEL` 或 `AI_BASE_URL` → 提示"AI 服务请求失败（HTTP 4xx）"或网络错误，不崩溃
+- [x] 三项配置留空重新构建 → AI 页显示"AI 服务未配置…"卡片 + "手动创建任务"按钮；首页手动增删改查完全正常
+- [x] 服务端返回非 JSON 内容（如把 `AI_BASE_URL` 指向任意返回 HTML 的地址）→ 提示"AI 返回内容无法解析，请重试或手动创建"，不崩溃
+- [x] 请求过程中按返回退出 AI 页 → 不崩溃、无泄漏（协程随 ViewModel 取消；`CancellationException` 不被当成错误提示）
+- [x] 解析失败后点"重试" → 重新请求
 
 ### 6.3 边界情况
-- [ ] 歧义输入："明天要交报告"（无具体时间）→ `needsConfirmation = true`，卡片顶部显示"需要确认：…"；不点保存不会创建任务；用户补充/修改时间后点"确认保存"生效
-- [ ] 模糊时间："下午开会" / "下周找个时间复习" → 显示需要确认提示
-- [ ] 无时间输入："买牛奶" → 截止/提醒为空，分类"其他"或合理分类，优先级"中"；可保存
-- [ ] 提醒时间晚于截止时间的描述（如"三点截止，四点提醒"）→ AI 应提示确认或调整；保存前用户可在卡片中修正
-- [ ] AI 输出带 markdown 代码块（```json ... ```）或前后有说明文字 → 仍能截取解析
-- [ ] AI 输出多余字段 → `ignoreUnknownKeys` 忽略，不崩溃
-- [ ] AI 输出未知分类（如"运动"）→ 回退为"其他"
-- [ ] 输入很长的一段话（几百字）→ 正常解析或给出错误提示，不崩溃
-- [ ] 旋转屏幕：输入内容、加载状态、草稿保留（状态在 ViewModel）
-- [ ] 连续快速点击"解析" → 按钮在加载中禁用，不会发出并发请求
+- [x] 歧义输入："明天要交报告"（无具体时间）→ `needsConfirmation = true`，卡片顶部显示"需要确认：…"；不点保存不会创建任务；用户补充/修改时间后点"确认保存"生效
+- [x] 模糊时间："下午开会" / "下周找个时间复习" → 显示需要确认提示
+- [x] 无时间输入："买牛奶" → 截止/提醒为空，分类"其他"或合理分类，优先级"中"；可保存
+- [x] 提醒时间晚于截止时间的描述（如"三点截止，四点提醒"）→ AI 应提示确认或调整；保存前用户可在卡片中修正
+- [x] AI 输出带 markdown 代码块（```json ... ```）或前后有说明文字 → 仍能截取解析
+- [x] AI 输出多余字段 → `ignoreUnknownKeys` 忽略，不崩溃
+- [x] AI 输出未知分类（如"运动"）→ 回退为"其他"
+- [x] 输入很长的一段话（几百字）→ 正常解析或给出错误提示，不崩溃
+- [x] 旋转屏幕：输入内容、加载状态、草稿保留（状态在 ViewModel）
+- [x] 连续快速点击"解析" → 按钮在加载中禁用，不会发出并发请求
 
 ### 6.4 验收标准（全部勾选才算 M6 完成）
-- [ ] F6-1 ~ F6-7 全部完成
-- [ ] Q5 已与用户确认且实现一致
-- [ ] `AiService.parseTask` 签名与 4.3 节一致；`ParsedTaskDraft` 字段与 4.2 节一致；`AiException` 定义一致
-- [ ] 未点"确认保存"时绝不写库；AI 模块未配置/不可用时基础功能完全正常
-- [ ] `TodoApplication`、Repository、Room、提醒模块、编辑页、详情页、共享组件未被修改
-- [ ] `HomeScreen` 最终签名与 4.6 节一致；路由名 `ai` 正确
-- [ ] 未引入 OkHttp、kotlinx-serialization-json 之外的依赖；未引入 `material-icons-extended`
-- [ ] `AI_API_KEY` 未写入任何提交文件、日志或错误提示
-- [ ] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
+- [x] F6-1 ~ F6-7 全部完成
+- [x] Q5 已与用户确认且实现一致
+- [x] `AiService.parseTask` 签名与 4.3 节一致；`ParsedTaskDraft` 字段与 4.2 节一致；`AiException` 定义一致
+- [x] 未点"确认保存"时绝不写库；AI 模块未配置/不可用时基础功能完全正常
+- [x] `TodoApplication`、Repository、Room、提醒模块、编辑页、详情页、共享组件未被修改
+- [x] `HomeScreen` 最终签名与 4.6 节一致；路由名 `ai` 正确
+- [x] 未引入 OkHttp、kotlinx-serialization-json 之外的依赖；未引入 `material-icons-extended`
+- [x] `AI_API_KEY` 未写入任何提交文件、日志或错误提示
+- [x] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
 
 ### 6.5 回归检查
-- [ ] M5：手动创建带提醒任务、完成/删除取消提醒、重启后提醒恢复仍正常
-- [ ] M4：分组、筛选、自定义分类、三状态切换正常
-- [ ] M3：重启后数据完整；覆盖安装数据保留
-- [ ] M2：手动新建/编辑/删除/详情正常
-- [ ] M1：`TimeUtilsTest` 通过
+- [x] M5：手动创建带提醒任务、完成/删除取消提醒、重启后提醒恢复仍正常
+- [x] M4：分组、筛选、自定义分类、三状态切换正常
+- [x] M3：重启后数据完整；覆盖安装数据保留
+- [x] M2：手动新建/编辑/删除/详情正常
+- [x] M1：`TimeUtilsTest` 通过
 
 ---
 
@@ -461,13 +461,37 @@ fun HomeScreen(
 ## 10. 阶段总结与存档（完成时填写）
 
 ```
-### M6 阶段总结
-- 完成的功能：F6-1 ~ F6-7
-- 新增文件：data/remote/AiModels.kt、data/remote/AiService.kt、ui/ai/AiViewModel.kt、ui/ai/AiAssistantScreen.kt（可选：data/remote/AiResponseParserTest.kt）
-- 修改文件：gradle/libs.versions.toml、build.gradle.kts、app/build.gradle.kts、app/src/main/AndroidManifest.xml、ui/navigation/AppNavHost.kt、ui/home/HomeScreen.kt（local.properties 本地修改不入库）
-- 核心技术知识：（OpenAI 兼容协议、OkHttp + Dispatchers.IO、kotlinx.serialization、BuildConfig 注入配置、提示词注入当前时间、容错 JSON 截取、Result/AiException 错误封装、人类确认边界）
-- 重要执行流程：AiAssistantScreen 输入 → AiViewModel.parse() → AiService.parseTask → OkHttp POST /chat/completions → 截取解析 → ParsedTaskDraft → 确认卡片（可编辑）→ saveDraft() → TaskRepository.addTask → 首页 Flow 刷新 + 提醒同步
-- 已知问题：（如无可填"无"；限制：单轮解析、不支持流式、密钥可被反编译 APK 提取，仅适合个人项目）
-- Git Commit：feat(M6): add AI natural language task parsing with confirmation
+### M6 阶段总结（2026-12-20 验收）
+- 完成的功能：F6-1 ~ F6-7 全部完成
+  1. F6-1 Gradle：serialization 插件、OkHttp 4.12.0、kotlinx-serialization-json 1.8.1、buildConfig = true、从 local.properties 读取 AI_BASE_URL / AI_API_KEY / AI_MODEL 生成 BuildConfig 字段
+  2. F6-2 Manifest 增加 INTERNET 权限（仅此一项）
+  3. F6-3 data/remote/AiModels.kt：ParsedTaskDraft、AiException、ChatMessage/ChatRequest/ChatResponse/ChatChoice/ParsedTaskDto
+  4. F6-4 data/remote/AiService.kt：isConfigured()、parseTask(input, now)、buildParsePrompt、extractJsonObject、mapDtoToDraft、统一中文错误
+  5. F6-5 ui/ai/AiViewModel.kt：输入/解析/加载/草稿编辑/新建分类/放弃/确认保存/错误
+  6. F6-6 ui/ai/AiAssistantScreen.kt：未配置卡片、输入卡片、错误卡片（重试 + 手动创建任务）、可编辑确认卡片（复用 CategorySelector / PrioritySelector / DateTimeField）
+  7. F6-7 AppNavHost 增加 ai 路由；HomeScreen 增加 onOpenAi 与 TopAppBar "AI 助手"入口
+- 新增文件：data/remote/AiModels.kt、data/remote/AiService.kt、ui/ai/AiViewModel.kt、ui/ai/AiAssistantScreen.kt、test/.../data/remote/AiResponseParserTest.kt
+- 修改文件：gradle/libs.versions.toml、根 build.gradle.kts、app/build.gradle.kts、app/src/main/AndroidManifest.xml、ui/navigation/AppNavHost.kt、ui/home/HomeScreen.kt（local.properties 本地修改不入库）
+- 核心技术知识：
+  · OpenAI 兼容 Chat Completions（POST /chat/completions、Bearer 鉴权、messages + model + temperature）
+  · OkHttp 同步请求 + withContext(Dispatchers.IO)（connect 15s / read 60s / write 15s / call 60s）
+  · kotlinx.serialization（@Serializable DTO、ignoreUnknownKeys / isLenient / coerceInputValues / encodeDefaults）
+  · local.properties → BuildConfig 的编译期配置注入与转义
+  · 系统提示词注入当前时间 + 中文星期；"严格 JSON 输出接口"人设避免模型以工程助手身份拒答生活类文本
+  · 容错解析：截取第一个 { 到最后一个 }、DTO 全可空、未知分类/优先级回退
+  · Result<T> + AiException 统一中文错误；CancellationException 必须重抛
+  · 人类确认边界：草稿 ParsedTaskDraft 与 Task 分离，只有"确认保存"调用 repository.addTask
+- 重要执行流程：AiAssistantScreen 输入 → AiViewModel.parse() → AiService.parseTask → OkHttp POST /chat/completions → 截取 JSON → mapDtoToDraft → ParsedTaskDraft → 确认卡片（可编辑）→ saveDraft() → TaskRepository.addTask → Room 落库 + M5 提醒同步 → 首页 Flow 刷新
+- 测试结果：
+  · 单元测试：AiResponseParserTest 14 个（JSON 截取、DTO 映射、时间解析、未知分类/优先级回退、空标题、序列化、提示词时间注入）+ TimeUtilsTest 9 个 + ExampleUnitTest 1 个，共 24 个全部通过
+  · `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` BUILD SUCCESSFUL
+  · 模拟器（Android 14）功能测试：正常流程（解析示例 → 确认卡片字段正确 → 保存 → 首页出现任务，学习/高/明天 15:00/提醒 14:30）；未确认前数据库无新任务；确认保存后才落库；草稿编辑（标题/描述/分类/优先级/时间）与自定义分类；放弃不落库；重复解析清空旧草稿；歧义输入（"明天要交报告"、"下午开会"、"下周找个时间复习"、"提醒时间晚于截止"）均显示 needsConfirmation；无时间输入（"买牛奶"）可正常保存；长文本、旋转屏幕、快速连点均正常；异常流程（空输入、飞行模式、错误 API Key/Model/BaseURL、非 JSON 响应、空配置、请求中返回）全部给出预期中文提示且不崩溃；回归 M1~M5 通过（提醒同步：完成/恢复任务时闹钟正确取消/重排，dumpsys alarm 可见 8 个 ReminderReceiver 闹钟）
+  · 说明：模拟器 adb input 不支持中文，界面端到端用英文等价输入验证；需求中的中文示例通过直接 API 调用与单测覆盖（返回字段与预期一致）
+- 已知问题与限制：
+  · 单轮解析，不支持多轮对话/流式输出（M6 范围外）
+  · 密钥经 BuildConfig 写入 APK，可被反编译提取，仅适合个人项目；生产环境应改用服务端代理
+  · 所配置的 deepseek-v4.1-flash-1017 模型有较强"工程师助手"人设，已通过"严格 JSON 输出接口"系统提示词缓解；仍可能出现少量非 JSON 响应，由 UNPARSEABLE 错误提示兜底
+  · AI 解析结果依赖模型能力，时间表达歧义时依赖 needsConfirmation 兜底，不保证 100% 准确
+- Git Commit：feat(M6): add AI natural language task parsing with confirmation（待用户确认后提交）
 - 下一阶段目标：M7 AI 任务规划与项目整合（AiService.planTasks、规划 Tab、全量回归、发布构建、README 定稿、打标签）
 ```

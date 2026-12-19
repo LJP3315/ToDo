@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import com.lyon.todo.ui.theme.ToDoTheme
 fun HomeScreen(
     onAddTask: () -> Unit,
     onTaskClick: (Long) -> Unit,
+    onOpenAi: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel()
 ) {
@@ -44,6 +46,7 @@ fun HomeScreen(
         uiState = uiState,
         onAddTask = onAddTask,
         onTaskClick = onTaskClick,
+        onOpenAi = onOpenAi,
         onToggleComplete = viewModel::toggleComplete,
         onStatusFilterChange = viewModel::setStatusFilter,
         onCategoryFilterChange = viewModel::setCategoryFilter,
@@ -57,6 +60,7 @@ private fun HomeContent(
     uiState: HomeUiState,
     onAddTask: () -> Unit,
     onTaskClick: (Long) -> Unit,
+    onOpenAi: () -> Unit,
     onToggleComplete: (Task) -> Unit,
     onStatusFilterChange: (StatusFilter) -> Unit,
     onCategoryFilterChange: (String?) -> Unit,
@@ -64,7 +68,16 @@ private fun HomeContent(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { TopAppBar(title = { Text("我的任务") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("我的任务") },
+                actions = {
+                    TextButton(onClick = onOpenAi) {
+                        Text("AI 助手")
+                    }
+                }
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddTask) {
                 Icon(Icons.Default.Add, contentDescription = "新建任务")
@@ -202,6 +215,7 @@ private fun HomeContentPreview() {
             ),
             onAddTask = {},
             onTaskClick = {},
+            onOpenAi = {},
             onToggleComplete = {},
             onStatusFilterChange = {},
             onCategoryFilterChange = {}
@@ -217,6 +231,7 @@ private fun HomeContentEmptyPreview() {
             uiState = HomeUiState(),
             onAddTask = {},
             onTaskClick = {},
+            onOpenAi = {},
             onToggleComplete = {},
             onStatusFilterChange = {},
             onCategoryFilterChange = {}

@@ -1,6 +1,6 @@
 # M5 · Android 定时提醒（reminder）
 
-> 前置里程碑：M4 ｜ 后续里程碑：M6 ｜ 文档状态：进行中
+> 前置里程碑：M4 ｜ 后续里程碑：M6 ｜ 文档状态：已验收
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md` 第 5、6、8 节
 
 ---
