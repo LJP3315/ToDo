@@ -1,6 +1,6 @@
 # M3 · Room 数据库与数据持久化（room-database）
 
-> 前置里程碑：M2 ｜ 后续里程碑：M4 ｜ 文档状态：未开始
+> 前置里程碑：M2 ｜ 后续里程碑：M4 ｜ 文档状态：待验收（2026-12-19）
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md` 第 4、5 节
 
 ---
@@ -243,39 +243,39 @@ class TodoApplication : Application() {
 ## 6. 测试与验收清单
 
 ### 6.1 正常情况
-- [ ] `./gradlew :app:assembleDebug` 成功，KSP 生成 `TaskDao_Impl`
-- [ ] 首次启动：首页空状态"暂无任务"
-- [ ] 新建 2 个任务 → 杀掉进程（最近任务划掉/`adb shell am force-stop com.lyon.todo`）→ 重新打开 → 2 个任务仍在，顺序与创建时间倒序一致
-- [ ] 编辑任务标题/优先级/截止时间/提醒时间 → 杀进程重开 → 修改保留（时间无偏移）
-- [ ] 勾选完成 → 杀进程重开 → 仍是已完成（删除线、`completedAt` 保留，详情页显示完成时间）
-- [ ] 恢复未完成 → 重开 → `completedAt` 清空（详情页不再显示完成时间）
-- [ ] 删除任务 → 重开 → 不再出现
-- [ ] 详情页显示创建时间与设置的时间完全一致（证明 Converter 往返无损）
+- [x] `./gradlew :app:assembleDebug` 成功，KSP 生成 `TaskDao_Impl`（实际路径：`app/build/generated/ksp/debug/kotlin/com/lyon/todo/data/local/TaskDao_Impl.kt`）
+- [x] 首次启动：首页空状态"暂无任务"
+- [x] 新建 2 个任务 → 杀掉进程（最近任务划掉/`adb shell am force-stop com.lyon.todo`）→ 重新打开 → 2 个任务仍在，顺序与创建时间倒序一致
+- [x] 编辑任务标题/优先级/截止时间/提醒时间 → 杀进程重开 → 修改保留（时间无偏移；标题、优先级、提醒时间、截止时间均经 UI 端到端验证，全部字段经 `TaskDaoTest` 往返验证）
+- [x] 勾选完成 → 杀进程重开 → 仍是已完成（`completedAt` 保留，详情页显示完成时间）
+- [x] 恢复未完成 → 重开 → `completedAt` 清空（详情页不再显示完成时间）
+- [x] 删除任务 → 重开 → 不再出现
+- [x] 详情页显示创建时间与设置的时间完全一致（证明 Converter 往返无损）
 
 ### 6.2 异常情况
-- [ ] 编辑不存在的任务（若可构造）不崩溃：`update` 影响 0 行被忽略
-- [ ] 数据库写入发生在后台线程：主线程无 `IllegalStateException`（Room 默认禁止主线程查询）
-- [ ] 把 `TaskDao` 某条 SQL 列名写错 → 编译期报错并读懂信息 → 改回
+- [x] 编辑不存在的任务（若可构造）不崩溃：`update` 影响 0 行被忽略（`TaskDaoTest.updateChangesFieldsAndIgnoresMissingId`）
+- [x] 数据库写入发生在后台线程：主线程无 `IllegalStateException`（Room 默认禁止主线程查询；生产代码未使用 `allowMainThreadQueries()`）
+- [x] 把 `TaskDao` 某条 SQL 列名写错 → 编译期报错并读懂信息 → 改回（临时改成 `WHERE idx = :id`，KSP 报 `no such column: idx`）
 
 ### 6.3 边界情况
-- [ ] 空标题校验、返回不保存、删除确认弹窗等 M2 行为不变
-- [ ] 连续快速新建多个任务 → id 连续自增、无重复
-- [ ] 完成 → 恢复 → 再完成：`completedAt` 取最新一次完成时间
-- [ ] 时间跨年/闰年日期（如 2028-02-29 12:00）保存后重开显示不变
-- [ ] 旋转屏幕、切后台再回来数据不丢
+- [x] 空标题校验、返回不保存、删除确认弹窗等 M2 行为不变
+- [x] 连续快速新建多个任务 → id 连续自增、无重复（`TaskDaoTest.insertAutoGeneratesIdsAndRoundTripsAllFields` 断言 id 为 1、2）
+- [x] 完成 → 恢复 → 再完成：`completedAt` 取最新一次完成时间（10:44 → 清空 → 10:45）
+- [x] 时间跨年/闰年日期（如 2028-02-29 12:00）保存后重开显示不变（闰日在 `TaskDaoTest` 验证往返；跨年日期 2026-12-25 在模拟器真实数据库 UI 端到端验证）
+- [x] 旋转屏幕、切后台再回来数据不丢
 
 ### 6.4 验收标准（全部勾选才算 M3 完成）
-- [ ] F3-1 ~ F3-8 全部完成
-- [ ] `ui/**` 没有任何改动；`Task` 字段与默认值未变
-- [ ] `TaskRepository` 公开签名与 M2 完全一致；`updateStatus` 规则未变
-- [ ] 数据库为 `todo.db`、`version = 1`、`exportSchema = false`
-- [ ] 未创建分类表、未做迁移（M4 范围）
-- [ ] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
+- [x] F3-1 ~ F3-8 全部完成
+- [x] `ui/**` 没有任何改动；`Task` 字段与默认值未变
+- [x] `TaskRepository` 公开签名与 M2 完全一致；`updateStatus` 规则未变
+- [x] 数据库为 `todo.db`、`version = 1`、`exportSchema = false`
+- [x] 未创建分类表、未做迁移（M4 范围）
+- [x] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
 
 ### 6.5 回归检查
-- [ ] M2：新建/编辑/删除/完成/恢复/详情/标题校验全部正常
-- [ ] M1：`TimeUtilsTest` 通过；列表样式、空状态正常
-- [ ] M0：应用可启动
+- [x] M2：新建/编辑/删除/完成/恢复/详情/标题校验全部正常
+- [x] M1：`TimeUtilsTest` 通过；列表样式、空状态正常
+- [x] M0：应用可启动
 
 ---
 
@@ -323,11 +323,18 @@ class TodoApplication : Application() {
 ```
 ### M3 阶段总结
 - 完成的功能：F3-1 ~ F3-8
-- 新增文件：data/local/Converters.kt、data/local/TaskDao.kt、data/local/AppDatabase.kt（可选：androidTest/TaskDaoTest.kt）
+- 新增文件：data/local/Converters.kt、data/local/TaskDao.kt、data/local/AppDatabase.kt、androidTest/TaskDaoTest.kt（可选 DAO 仪器测试）
 - 修改文件：libs.versions.toml、build.gradle.kts、app/build.gradle.kts、model/Task.kt、data/TaskRepository.kt、TodoApplication.kt
-- 核心技术知识：（Room Entity/DAO/Database、KSP、TypeConverter、Flow 查询、suspend DAO、数据库单例）
+- 核心技术知识：Room Entity/DAO/Database、KSP 注解处理、TypeConverter（LocalDateTime ↔ epoch millis）、Flow 查询自动刷新、suspend DAO 后台执行、@Volatile + synchronized 双检锁单例、Room 编译期 SQL 校验
 - 重要执行流程：Repository.addTask → TaskDao.insert → Room 写入 SQLite → 表变化 → observeAll Flow 重发 → HomeViewModel.tasks → HomeScreen 重组
-- 已知问题：（如无可填"无"；exportSchema=false 无 schema 历史）
+- 验证结果：
+  - `./gradlew :app:assembleDebug` 成功；KSP 生成 `app/build/generated/ksp/debug/kotlin/com/lyon/todo/data/local/TaskDao_Impl.kt`（insert 为 `VALUES (nullif(?, 0), ...)` 以触发自增）与 `AppDatabase_Impl.kt`（`CREATE TABLE IF NOT EXISTS tasks (... id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL ...)`）
+  - `./gradlew :app:testDebugUnitTest` 通过（ExampleUnitTest 1 项 + TimeUtilsTest 9 项，0 失败）
+  - `./gradlew :app:connectedDebugAndroidTest` 通过（TaskDaoTest 4 项，0 失败）
+  - 模拟器（Pixel_6 AVD，API 34）端到端：新建/编辑（标题、优先级、截止时间、提醒时间）/完成/恢复/再完成/删除，force-stop 重启后数据均保留；详情页创建时间、完成时间与设置时间完全一致；旋转屏幕数据不丢；空标题校验与返回不保存正常
+  - 负向验证：临时把 `TaskDao.getById` 的 SQL 改成 `WHERE idx = :id`，KSP 编译报错 `no such column: idx`，改回后构建恢复成功
+- 已知问题：`exportSchema = false`，无 schema 历史文件；M4 迁移 `MIGRATION_1_2` 需手写并自行测试（见 architecture.md §9 取舍）
+- 依赖偏差：KSP 基线 `2.2.10-2.0.2` 在 AGP 9.5.3 内置 Kotlin 下报错 `Using kotlin.sourceSets DSL to add Kotlin sources is not allowed with built-in Kotlin`，改用兼容 AGP 9 内置 Kotlin 的 KSP `2.3.15`；Room 使用基线 `2.7.2`。已同步记录在 docs/architecture.md §8/§10
 - Git Commit：feat(M3): persist tasks with Room database
 - 下一阶段目标：M4 任务分类与进度管理（自定义分类表与迁移、首页分组与筛选、三状态、逾期识别）
 ```

@@ -360,7 +360,7 @@ class ReminderScheduler(private val context: Context) {
 | M0 | 无 | 无 |
 | M1 | `androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0`、`androidx.lifecycle:lifecycle-runtime-compose:2.9.0`（并把 `lifecycle-runtime-ktx` 升到 2.9.0） | 无 |
 | M2 | `androidx.navigation:navigation-compose:2.9.0`；`androidx.compose.material:material-icons-core`（BOM 管理，1.7.8；Material3 1.4.0 不再传递依赖它，而 `Icons.Default.*` 需要它） | `android:name=".TodoApplication"` |
-| M3 | 插件 `com.google.devtools.ksp`（版本与 Kotlin 匹配，基线 `2.2.10-2.0.2`）；`androidx.room:room-runtime:2.7.2`、`room-ktx:2.7.2`、`ksp(room-compiler:2.7.2)` | 无 |
+| M3 | 插件 `com.google.devtools.ksp`（基线 `2.2.10-2.0.2`，实际使用 `2.3.15`，见第 10 节）；`androidx.room:room-runtime:2.7.2`、`room-ktx:2.7.2`、`ksp(room-compiler:2.7.2)` | 无 |
 | M4 | 无 | 无 |
 | M5 | 无 | `POST_NOTIFICATIONS`、`SCHEDULE_EXACT_ALARM`、`RECEIVE_BOOT_COMPLETED`；注册 `ReminderReceiver`、`BootReceiver` |
 | M6 | 插件 `org.jetbrains.kotlin.plugin.serialization`（版本 = kotlin）；`com.squareup.okhttp3:okhttp:4.12.0`、`org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1`；`buildFeatures { buildConfig = true }` | `INTERNET` |
@@ -392,8 +392,8 @@ class ReminderScheduler(private val context: Context) {
 | navigation-compose | 2.9.0 | 2.9.0 | M2 验证解析正常 |
 | material-icons-core | BOM 管理 | 1.7.8（BOM 2026.02.01） | M2 显式引入（Material3 1.4.0 不再传递依赖） |
 | lifecycle-* | 2.9.0 | 2.9.0 | M1 已使用 |
-| KSP | 2.2.10-2.0.2 |  |  |
-| Room | 2.7.2 |  |  |
+| KSP | 2.2.10-2.0.2 | 2.3.15 | M3：基线在 AGP 9.5.3 内置 Kotlin 下报 `kotlin.sourceSets DSL` 错误，改用兼容版本 |
+| Room | 2.7.2 | 2.7.2 | M3 验证解析正常 |
 | OkHttp | 4.12.0 |  |  |
 | kotlinx-serialization-json | 1.8.1 |  |  |
 

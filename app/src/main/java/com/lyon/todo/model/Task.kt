@@ -1,5 +1,7 @@
 package com.lyon.todo.model
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 import java.time.LocalDateTime
 
 enum class Priority(val label: String) {
@@ -10,7 +12,9 @@ enum class TaskStatus(val label: String) {
     TODO("待开始"), IN_PROGRESS("进行中"), DONE("已完成")
 }
 
+@Entity(tableName = "tasks")
 data class Task(
+    @PrimaryKey(autoGenerate = true)
     val id: Long = 0L,                              // 0 = 尚未保存
     val title: String,
     val description: String = "",
