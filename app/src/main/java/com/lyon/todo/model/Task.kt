@@ -25,4 +25,8 @@ data class Task(
     val remindAt: LocalDateTime? = null,
     val status: TaskStatus = TaskStatus.TODO,
     val completedAt: LocalDateTime? = null
-)
+) {
+    /** 逾期 = 有截止时间、未完成且截止时间早于 now（严格小于） */
+    fun isOverdue(now: LocalDateTime = LocalDateTime.now()): Boolean =
+        dueAt != null && status != TaskStatus.DONE && dueAt.isBefore(now)
+}

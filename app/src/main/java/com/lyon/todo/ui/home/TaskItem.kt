@@ -36,7 +36,9 @@ fun TaskItem(
     modifier: Modifier = Modifier
 ) {
     val isDone = task.status == TaskStatus.DONE
+    val isOverdue = task.isOverdue()
     val variantColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val dueColor = if (isOverdue) MaterialTheme.colorScheme.error else variantColor
 
     Card(
         modifier = modifier
@@ -77,7 +79,16 @@ fun TaskItem(
                             append(task.priority.label)
                         }
                         withStyle(SpanStyle(color = variantColor)) {
-                            append(" · 截止：${TimeUtils.formatDateTime(task.dueAt)}")
+                            append(" · ${task.status.label} · ")
+                        }
+                        if (isOverdue) {
+                            withStyle(SpanStyle(color = MaterialTheme.colorScheme.error)) {
+                                append("已逾期")
+                            }
+                            withStyle(SpanStyle(color = variantColor)) { append(" · ") }
+                        }
+                        withStyle(SpanStyle(color = dueColor)) {
+                            append("截止：${TimeUtils.formatDateTime(task.dueAt)}")
                         }
                     },
                     style = MaterialTheme.typography.bodySmall

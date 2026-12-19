@@ -30,11 +30,9 @@ class TaskDetailViewModel(
     private val _deleted = MutableStateFlow(false)
     val deleted: StateFlow<Boolean> = _deleted.asStateFlow()
 
-    fun toggleComplete() {
-        val current = task.value ?: return
-        val newStatus = if (current.status == TaskStatus.DONE) TaskStatus.TODO else TaskStatus.DONE
+    fun setStatus(status: TaskStatus) {
         viewModelScope.launch {
-            repository.updateStatus(current.id, newStatus)
+            repository.updateStatus(taskId, status)
         }
     }
 

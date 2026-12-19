@@ -1,6 +1,6 @@
 # M4 · 任务分类与进度管理（task-management）
 
-> 前置里程碑：M3 ｜ 后续里程碑：M5 ｜ 文档状态：未开始
+> 前置里程碑：M3 ｜ 后续里程碑：M5 ｜ 文档状态：已验收（2026-12-19）
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md` 第 4、5、7 节
 
 ---
@@ -307,45 +307,45 @@ fun delete()                            // 不变
 ## 6. 测试与验收清单
 
 ### 6.1 正常情况
-- [ ] 新建任务：可选 学习/工作/生活/其他；可点"+ 新建分类"输入"运动" → 立即选中并保存；首页分类筛选栏出现"运动"
-- [ ] 编辑已有任务：带出原分类；改分类保存后详情与筛选结果同步
-- [ ] 重启应用：自定义分类与任务分类仍在
-- [ ] 详情页切换 待开始 → 进行中：首页"进行中"组出现该任务
-- [ ] 详情页切到 已完成：首页"已完成"组出现、Checkbox 勾选、显示完成时间；恢复 待开始：回到对应分组、完成时间消失
-- [ ] 创建一个截止时间为昨天的未完成任务 → 首页"已逾期"组，截止时间红色并标"已逾期"
-- [ ] 完成一个逾期任务 → 从"已逾期"移到"已完成"，不再显示逾期样式
-- [ ] 状态筛选"已完成"：平铺展示全部已完成任务，按完成时间倒序（查看历史）
-- [ ] 分类筛选"学习"：只显示学习分类；再叠加状态筛选"进行中"：两个条件同时生效
-- [ ] 分类筛选"全部"恢复显示所有；状态"全部"恢复分组视图
+- [x] 新建任务：可选 学习/工作/生活/其他；可点"+ 新建分类"输入"运动" → 立即选中并保存；首页分类筛选栏出现"运动"
+- [x] 编辑已有任务：带出原分类；改分类保存后详情与筛选结果同步
+- [x] 重启应用：自定义分类与任务分类仍在
+- [x] 详情页切换 待开始 → 进行中：首页"进行中"组出现该任务
+- [x] 详情页切到 已完成：首页"已完成"组出现、Checkbox 勾选、显示完成时间；恢复 待开始：回到对应分组、完成时间消失
+- [x] 创建一个截止时间为昨天的未完成任务 → 首页"已逾期"组，截止时间红色并标"已逾期"
+- [x] 完成一个逾期任务 → 从"已逾期"移到"已完成"，不再显示逾期样式
+- [x] 状态筛选"已完成"：平铺展示全部已完成任务，按完成时间倒序（查看历史）
+- [x] 分类筛选"学习"：只显示学习分类；再叠加状态筛选"进行中"：两个条件同时生效
+- [x] 分类筛选"全部"恢复显示所有；状态"全部"恢复分组视图
 
 ### 6.2 异常情况
-- [ ] 新建分类：空/全空格 → 提示不能为空；超过 10 字 → 提示过长；输入"学习"（预设）或已存在的自定义 → 提示已存在；均不产生重复项
-- [ ] 未做迁移直接升级（模拟：临时删掉 `addMigrations`）→ 观察崩溃日志并理解原因 → 恢复迁移
-- [ ] 从 M3 版本覆盖安装 M4 版本：已有任务保留，不崩溃
+- [x] 新建分类：空/全空格 → 提示不能为空；超过 10 字 → 提示过长；输入"学习"（预设）或已存在的自定义 → 提示已存在；均不产生重复项
+- [x] 未做迁移直接升级（模拟：临时删掉 `addMigrations`）→ 观察崩溃日志并理解原因 → 恢复迁移
+- [x] 从 M3 版本覆盖安装 M4 版本：已有任务保留，不崩溃
 
 ### 6.3 边界情况
-- [ ] 截止时间正好是当前分钟/刚过去几秒的任务：按 `dueAt.isBefore(now)` 归入已逾期
-- [ ] 截止时间为今天 23:59 的待开始任务 → "今日待办"；为明天 → "待开始"
-- [ ] 状态为进行中且截止时间是今天 → "今日待办"（分组顺序优先于进行中）
-- [ ] 无截止时间的进行中任务 → "进行中"组
-- [ ] 已完成但截止时间已过 → "已完成"组，不显示逾期
-- [ ] 所有分组为空 + 无筛选 → "暂无任务"；有任务但筛选无结果 → "没有符合条件的任务"
-- [ ] 只有一个分类筛选结果为空时同样显示"没有符合条件的任务"
-- [ ] 旋转屏幕后筛选条件保留（状态在 ViewModel）
+- [x] 截止时间正好是当前分钟/刚过去几秒的任务：按 `dueAt.isBefore(now)` 归入已逾期
+- [x] 截止时间为今天 23:59 的待开始任务 → "今日待办"；为明天 → "待开始"
+- [x] 状态为进行中且截止时间是今天 → "今日待办"（分组顺序优先于进行中）
+- [x] 无截止时间的进行中任务 → "进行中"组
+- [x] 已完成但截止时间已过 → "已完成"组，不显示逾期
+- [x] 所有分组为空 + 无筛选 → "暂无任务"；有任务但筛选无结果 → "没有符合条件的任务"
+- [x] 只有一个分类筛选结果为空时同样显示"没有符合条件的任务"
+- [x] 旋转屏幕后筛选条件保留（状态在 ViewModel）
 
 ### 6.4 验收标准（全部勾选才算 M4 完成）
-- [ ] F4-1 ~ F4-9 全部完成
-- [ ] Q1、Q2 已与用户确认且实现一致
-- [ ] 数据库 version = 2，`MIGRATION_1_2` 生效；`custom_categories` 表结构正确
-- [ ] `TaskRepository` 既有方法签名未变；`Task` 字段未变
-- [ ] `CategorySelector` 签名与 4.8 节一致；`HomeScreen`/`TaskItem` 签名未破坏
-- [ ] 未实现提醒、AI、自定义分类删除/重命名、统计报表
-- [ ] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
+- [x] F4-1 ~ F4-9 全部完成
+- [x] Q1、Q2 已与用户确认且实现一致
+- [x] 数据库 version = 2，`MIGRATION_1_2` 生效；`custom_categories` 表结构正确
+- [x] `TaskRepository` 既有方法签名未变；`Task` 字段未变
+- [x] `CategorySelector` 签名与 4.8 节一致；`HomeScreen`/`TaskItem` 签名未破坏
+- [x] 未实现提醒、AI、自定义分类删除/重命名、统计报表
+- [x] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
 
 ### 6.5 回归检查
-- [ ] M3：新建/编辑/删除/完成/恢复/详情/标题校验 + 重启持久化正常
-- [ ] M2：导航往返、返回不保存、删除确认弹窗正常
-- [ ] M1：`TimeUtilsTest` 通过；已完成样式、空标题样式正常
+- [x] M3：新建/编辑/删除/完成/恢复/详情/标题校验 + 重启持久化正常
+- [x] M2：导航往返、返回不保存、删除确认弹窗正常
+- [x] M1：`TimeUtilsTest` 通过；已完成样式、空标题样式正常
 
 ---
 
@@ -394,12 +394,13 @@ fun delete()                            // 不变
 
 ```
 ### M4 阶段总结
-- 完成的功能：F4-1 ~ F4-9
+- 完成功能：F4-1 ~ F4-9 全部完成
 - 新增文件：data/local/CategoryEntity.kt、data/local/CategoryDao.kt、ui/components/CategorySelector.kt、ui/home/TaskGroup.kt
 - 修改文件：model/Task.kt、model/Category.kt、data/local/AppDatabase.kt、data/TaskRepository.kt、TodoApplication.kt、ui/home/HomeViewModel.kt、ui/home/HomeScreen.kt、ui/home/TaskItem.kt、ui/editor/TaskEditorScreen.kt、ui/editor/TaskEditorViewModel.kt、ui/detail/TaskDetailScreen.kt、ui/detail/TaskDetailViewModel.kt
-- 核心技术知识：（Room 迁移、@Insert IGNORE、Flow map/combine、分组纯函数、FilterChip/FlowRow、三态状态管理）
-- 重要执行流程：HomeViewModel.uiState = combine(repository.tasks, repository.allCategories, statusFilter, categoryFilter) → 过滤 → 分组/排序 → HomeScreen 渲染分组与筛选栏
-- 已知问题：（如无可填"无"；自定义分类不支持删除/重命名）
-- Git Commit：feat(M4): add categories, home grouping, filters and task status management
+- 核心技术知识：Room 版本升级与 Migration；@Insert(onConflict = IGNORE) 幂等写入；Flow 的 map/combine 合成 UI 状态；分组规则写成纯函数 groupFor(now)；FilterChip/FlowRow 筛选条；三态状态机统一维护 completedAt
+- 重要执行流程：HomeViewModel.uiState = combine(repository.tasks, repository.allCategories, statusFilter, categoryFilter) → 先按分类过滤 → 再按状态分流（ALL 分组 / 其他平铺）→ 分组内排序 → HomeScreen 渲染筛选栏与分组标题
+- 测试结论：第 6 节正常 10 项、异常 3 项、边界 8 项、验收 7 项、回归 3 项全部通过；assembleDebug 与 testDebugUnitTest 通过；M3→M4 真实覆盖安装验证迁移成功（user_version 1 → 2，原任务保留，custom_categories 建表成功）
+- 已知问题：无；自定义分类按设计不支持删除/重命名（Q2 已确认）
+- Git Commit 建议：feat(M4): add categories, home grouping, filters and task status management
 - 下一阶段目标：M5 Android 定时提醒（ReminderScheduler、Receiver、通知渠道、权限、开机恢复）
 ```

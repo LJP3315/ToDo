@@ -13,3 +13,13 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# 本地测试产物与截图（不入库）
+build-tmp/
+*.png
+*.jpg
+*.jpeg
+# 但应用资源图片必须入库
+!app/src/main/res/**/*.png
+!app/src/main/res/**/*.jpg
+!app/src/main/res/**/*.jpeg

@@ -15,8 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -94,7 +94,7 @@ fun TaskDetailScreen(
             }
             else -> DetailContent(
                 task = currentTask,
-                onToggleComplete = viewModel::toggleComplete,
+                onSetStatus = viewModel::setStatus,
                 onEdit = { onEdit(currentTask.id) },
                 onDelete = viewModel::delete,
                 modifier = Modifier.padding(innerPadding)
@@ -106,7 +106,7 @@ fun TaskDetailScreen(
 @Composable
 private fun DetailContent(
     task: Task,
-    onToggleComplete: () -> Unit,
+    onSetStatus: (TaskStatus) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -122,7 +122,7 @@ private fun DetailContent(
     ) {
         Text(text = task.title, style = MaterialTheme.typography.headlineSmall)
         HorizontalDivider()
-        DetailRow("状态", task.status.label)
+        StatusSelector(selected = task.status, onSelect = onSetStatus)
         DetailRow("优先级", task.priority.label)
         DetailRow("分类", task.category)
         DetailRow("描述", task.description.ifBlank { "无描述" })
@@ -132,12 +132,6 @@ private fun DetailContent(
         task.completedAt?.let { DetailRow("完成时间", TimeUtils.formatFull(it)) }
 
         Spacer(modifier = Modifier.height(4.dp))
-        Button(
-            onClick = onToggleComplete,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (task.status == TaskStatus.DONE) "恢复为未完成" else "标记完成")
-        }
         OutlinedButton(
             onClick = onEdit,
             modifier = Modifier.fillMaxWidth()
@@ -175,6 +169,33 @@ private fun DetailContent(
 }
 
 @Composable
+private fun StatusSelector(
+    selected: TaskStatus,
+    onSelect: (TaskStatus) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "状态",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TaskStatus.entries.forEach { status ->
+                FilterChip(
+                    selected = status == selected,
+                    onClick = { onSelect(status) },
+                    label = { Text(status.label) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun DetailRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -205,7 +226,7 @@ private fun DetailContentPreview() {
                 dueAt = LocalDateTime.now().plusDays(1),
                 remindAt = LocalDateTime.now().plusHours(2)
             ),
-            onToggleComplete = {},
+            onSetStatus = {},
             onEdit = {},
             onDelete = {}
         )
