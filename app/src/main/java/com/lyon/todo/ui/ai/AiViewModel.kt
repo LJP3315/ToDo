@@ -200,6 +200,9 @@ class AiViewModel(application: Application) : AndroidViewModel(application) {
 
     fun consumeMessage() = _uiState.update { it.copy(message = null) }
 
+    /** 消费一次性保存标记：Tab 切换会复用 ViewModel，不清空会重复触发跳转 */
+    fun consumeSaved() = _uiState.update { it.copy(saved = false) }
+
     private fun updateDraft(transform: (ParsedTaskDraft) -> ParsedTaskDraft) {
         _uiState.update { state ->
             val draft = state.draft ?: return@update state

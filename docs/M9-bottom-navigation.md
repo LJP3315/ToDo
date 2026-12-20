@@ -1,6 +1,6 @@
 # M9 · 底部导航栏（bottom-navigation）
 
-> 前置里程碑：M8 ｜ 后续里程碑：M10 ｜ 文档状态：未开始
+> 前置里程碑：M8 ｜ 后续里程碑：M10 ｜ 文档状态：进行中（代码完成，待设备测试）
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md` 第 3、7.1、8 节
 
 ---
@@ -114,10 +114,10 @@ fun MainBottomBar(
             icon = { Icon(Icons.Default.Home, contentDescription = "首页") },
             label = { Text("首页") }
         )
+        // 只用 weight 分宽度：不要加 fillMaxHeight()。Scaffold 的 bottomBar 槽位以整屏为
+        // 最大高度约束测量子项，fillMaxHeight() 会把底栏撑满全屏（图标被垂直居中到屏幕中部）。
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
+            modifier = Modifier.weight(1f),
             contentAlignment = Alignment.Center
         ) {
             FloatingActionButton(onClick = onAddClick) {
@@ -354,6 +354,7 @@ fun consumeSaved() = _uiState.update { it.copy(saved = false) }
 12. **`HomeScreen` 连同自己的 Scaffold 一起删除**：会导致 TopAppBar 失去状态栏 inset 处理、顶部内容顶到状态栏下面 → 只删除 FAB 和 actions，保留页面自己的 Scaffold + TopAppBar。
 13. **`navigateToTab` 定义成顶层函数并对外公开**：契约里是 `AppNavHost` 内部私有逻辑，不需要暴露。
 14. **编辑页从 AI 进入后保存仍调用 AI 原来的 `onBack`**：编辑页 `onBack = { navController.popBackStack() }` 即可回到发起页（栈顶是 editor，下面是 AI），不要改成跳首页。
+15. **中间 `Box` 加 `fillMaxHeight()`**：`Scaffold` 的 `bottomBar` 槽位给子项的是"最大高度 = 整屏"约束，`NavigationBar` 内部 `Row` 只有 `defaultMinSize(minHeight = …)` 没有高度上限，`fillMaxHeight()` 会把整个底栏撑成全屏，三个入口被垂直居中到屏幕中间（底栏覆盖全屏）→ 中间 `Box` 只用 `Modifier.weight(1f)` 分宽度，FAB 由 `Row` 的 `verticalAlignment = CenterVertically` 居中。
 
 ---
 
@@ -386,12 +387,12 @@ fun consumeSaved() = _uiState.update { it.copy(saved = false) }
 
 ```
 ### M9 阶段总结
-- 完成的功能：F9-1 ~ F9-6
+- 完成的功能：F9-1 ~ F9-6（代码与构建完成，待设备端功能测试验收）
 - 新增文件：ui/navigation/MainBottomBar.kt
-- 修改文件：ui/navigation/AppNavHost.kt、ui/home/HomeScreen.kt、ui/ai/AiAssistantScreen.kt、ui/ai/AiViewModel.kt、docs/architecture.md、docs/development-plan.md、README.md
-- 核心技术知识：（Material3 NavigationBar + RowScope 中置 FAB、外层 Scaffold contentWindowInsets=0 与 innerPadding、Tab 切换 saveState/restoreState、consumeSaved 一次性事件、一级/二级页面显隐）
-- 重要执行流程：首页↔AI navigateToTab；"＋"→ editor 返回发起页；详情→编辑→详情；AI 保存→consumeSaved→onSaved→首页 Tab；通知深链→detail（底栏隐藏）→返回原页
-- 已知问题：（如无可填"无"）
-- Git Commit：feat(M9): add bottom navigation bar with center add button
-- 下一阶段目标：M10 AI 管理已有任务（修改 / 完成 / 删除，确认后写库）
+- 修改文件：ui/navigation/AppNavHost.kt、ui/home/HomeScreen.kt、ui/ai/AiAssistantScreen.kt、ui/ai/AiViewModel.kt、docs/architecture.md、docs/development-plan.md、README.md、docs/M9-bottom-navigation.md
+- 核心技术知识：Material3 NavigationBar + RowScope 中置 FAB；外层 Scaffold 设 `contentWindowInsets = WindowInsets(0, 0, 0, 0)` 避免顶部双倍留白、`innerPadding` 只加在 NavHost 上；Tab 切换 `popUpTo(HOME){saveState=true}` + `launchSingleTop` + `restoreState`；`consumeSaved()` 消费一次性保存标记；底栏按路由白名单（HOME / AI）显隐；仅使用 `material-icons-core`（Home / Add / Star）
+- 重要执行流程：首页↔AI `navigateToTab`；"＋"→ `editor()` 保存/取消返回发起页；详情→编辑→详情；AI 保存→`consumeSaved()`→`onSaved`→首页 Tab；通知深链→`detail`（底栏隐藏）→返回原页；`./gradlew.bat :app:assembleDebug :app:testDebugUnitTest` BUILD SUCCESSFUL
+- 已知问题：设备端功能测试尚未执行；编译存在两条既有 deprecation 警告（`TabRow`、`Icons.Filled.KeyboardArrowRight`），非 M9 引入。设备测试发现底栏全屏问题（中间 `Box` 的 `fillMaxHeight()` 在 `Scaffold.bottomBar` 整屏高度约束下把 `NavigationBar` 撑满全屏），已移除该修饰符并将此坑记入第 7 节第 15 条
+- Git Commit：feat(M9): add bottom navigation bar with center add button（待用户确认后提交）
+- 下一阶段目标：M10 AI 管理已有任务（修改 / 完成 / 删除，确认后写库，需先确认 Q11–Q14）
 ```

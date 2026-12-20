@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,18 +47,14 @@ import com.lyon.todo.ui.theme.ToDoTheme
 
 @Composable
 fun HomeScreen(
-    onAddTask: () -> Unit,
     onTaskClick: (Long) -> Unit,
-    onOpenAi: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     HomeContent(
         uiState = uiState,
-        onAddTask = onAddTask,
         onTaskClick = onTaskClick,
-        onOpenAi = onOpenAi,
         onToggleComplete = viewModel::toggleComplete,
         onStatusFilterChange = viewModel::setStatusFilter,
         onCategoryFilterChange = viewModel::setCategoryFilter,
@@ -74,9 +68,7 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     uiState: HomeUiState,
-    onAddTask: () -> Unit,
     onTaskClick: (Long) -> Unit,
-    onOpenAi: () -> Unit,
     onToggleComplete: (Task) -> Unit,
     onStatusFilterChange: (StatusFilter) -> Unit,
     onCategoryFilterChange: (String?) -> Unit,
@@ -91,19 +83,7 @@ private fun HomeContent(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text("我的任务") },
-                actions = {
-                    TextButton(onClick = onOpenAi) {
-                        Text("AI 助手")
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAddTask) {
-                Icon(Icons.Default.Add, contentDescription = "新建任务")
-            }
+            TopAppBar(title = { Text("我的任务") })
         }
     ) { innerPadding ->
         Column(
@@ -398,9 +378,7 @@ private fun HomeContentPreview() {
                 categories = listOf("学习", "工作", "生活", "其他"),
                 hasAnyTask = true
             ),
-            onAddTask = {},
             onTaskClick = {},
-            onOpenAi = {},
             onToggleComplete = {},
             onStatusFilterChange = {},
             onCategoryFilterChange = {},
@@ -416,9 +394,7 @@ private fun HomeContentEmptyPreview() {
     ToDoTheme {
         HomeContent(
             uiState = HomeUiState(),
-            onAddTask = {},
             onTaskClick = {},
-            onOpenAi = {},
             onToggleComplete = {},
             onStatusFilterChange = {},
             onCategoryFilterChange = {},
