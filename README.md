@@ -1,6 +1,6 @@
 # JustToDo
 
-一个基于 Kotlin + Jetpack Compose 的 Android 待办事项应用，支持任务管理、分类与进度跟踪、本地定时提醒，以及可选的 AI 自然语言创建任务与任务规划。
+一个基于 Kotlin + Jetpack Compose 的 Android 待办事项应用，支持任务管理、分类与进度跟踪、本地定时提醒（含通知内操作），以及可选的 AI 自然语言创建任务、任务规划与 AI 管理已有任务。
 
 > 本项目采用"按里程碑文档逐阶段开发"的方式推进：每次只专注一份阶段文档，阶段之间通过冻结契约与文件所有权约定互不影响。详见 [docs/development-plan.md](docs/development-plan.md)。
 
@@ -22,11 +22,17 @@
 - 新建/修改/完成/删除任务时自动同步提醒；已完成或提醒时间已过则取消
 - 无精确闹钟权限时降级为非精确闹钟并在编辑页提示；Android 13+ 申请通知权限
 - 开机后与应用启动时自动恢复未触发提醒
+- **通知内操作（M8）**：提醒通知提供"完成 / 稍后 10 分钟 / 查看"三个按钮；点击通知正文或"查看"直接进入对应任务详情页（不提供"删除"按钮，避免误触）
+
+**导航（M9）**
+
+- 底部导航栏：左侧"首页"、中间"＋"新建任务、右侧"AI 助手"；编辑页与详情页全屏显示、隐藏底栏
 
 **AI 智能功能（可选增强，不可用时不影响基础功能）**
 
 - **自然语言创建任务**：输入一句话 → AI 解析为可编辑的任务草稿 → 歧义时提示确认 → 用户点击"确认保存"后才写入数据库
 - **AI 任务规划**：描述要做的事 → AI 生成带时间段与理由的安排建议 → 用户"采纳"（确认后为每条建议新建任务）或"忽略"；不会自动修改已有任务
+- **AI 管理已有任务（M10）**：用一句话修改、完成或删除某一条未完成任务 → AI 返回操作提案（修改项显示"原值 → 新值"）→ 用户点击"确认"后才写库；不做批量操作
 
 ---
 
@@ -53,7 +59,7 @@
 |---|---|
 | [docs/需求文档.md](docs/需求文档.md) | 产品需求（只读输入） |
 | [docs/rules.md](docs/rules.md) | 教学与开发流程规范（六步流程、编码与 Git 规则） |
-| [docs/development-plan.md](docs/development-plan.md) | 总路线图：阶段顺序、使用方式、进度追踪、待确认事项 Q1–Q6、最终验收 |
+| [docs/development-plan.md](docs/development-plan.md) | 总路线图：阶段顺序、使用方式、进度追踪、待确认事项 Q1–Q14、最终验收 |
 | [docs/architecture.md](docs/architecture.md) | 技术契约：包结构、文件所有权表、数据/仓库/提醒/AI 契约、依赖与权限矩阵、编码规范 |
 | [docs/M0-project-structure.md](docs/M0-project-structure.md) | M0 项目初始化与工程认知 |
 | [docs/M1-task-model-ui.md](docs/M1-task-model-ui.md) | M1 任务模型与基础 UI |
@@ -63,12 +69,15 @@
 | [docs/M5-reminder.md](docs/M5-reminder.md) | M5 Android 定时提醒 |
 | [docs/M6-ai-parsing.md](docs/M6-ai-parsing.md) | M6 AI 自然语言创建任务 |
 | [docs/M7-ai-planning.md](docs/M7-ai-planning.md) | M7 AI 任务规划与项目整合 |
+| [docs/M8-notification-actions.md](docs/M8-notification-actions.md) | M8 通知内操作与提醒闭环 |
+| [docs/M9-bottom-navigation.md](docs/M9-bottom-navigation.md) | M9 底部导航栏 |
+| [docs/M10-ai-manage-tasks.md](docs/M10-ai-manage-tasks.md) | M10 AI 管理已有任务 |
 
 ---
 
 ## 开发进度
 
-严格线性推进：`M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7`，上一阶段验收通过后才能开始下一阶段。
+严格线性推进：`M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M10`，上一阶段验收通过后才能开始下一阶段。
 
 | 阶段 | 核心内容 | 状态 |
 |---|---|---|
@@ -80,6 +89,9 @@
 | M5 | Android 定时提醒 | ✅ 已验收 |
 | M6 | AI 自然语言创建任务 | ✅ 已验收 |
 | M7 | AI 任务规划与项目整合 | 🟨 进行中 |
+| M8 | 通知内操作与提醒闭环 | ⬜ 未开始 |
+| M9 | 底部导航栏 | ⬜ 未开始 |
+| M10 | AI 管理已有任务 | ⬜ 未开始 |
 
 状态取值：⬜ 未开始 / 🟨 进行中 / ✅ 已验收。每阶段完成后同步更新本表与 [docs/development-plan.md](docs/development-plan.md) 第 6 节。
 
@@ -103,43 +115,43 @@
 
 **开发规则要点**
 
-1. 开始阶段前：确认上一阶段已验收；确认本阶段"待确认事项"（Q1–Q6，见 development-plan.md 第 5 节）。
+1. 开始阶段前：确认上一阶段已验收；确认本阶段"待确认事项"（Q1–Q14，见 development-plan.md 第 5 节）。
 2. 开发中：只改本阶段文档列出的文件；发现需要改其他文件先停下登记说明；不提前实现后续阶段内容。
 3. 完成后：测试清单（正常/异常/边界/验收/回归）逐项通过 → 填写阶段文档第 10 节 → 更新进度表与 README → 经用户确认后 `git commit`。
 
 ---
 
-## 项目结构（M7 完成后的最终形态）
+## 项目结构（M10 完成后的最终形态）
 
 ```text
 JustToDo/
 ├── app/
 │   └── src/
 │       ├── main/java/com/lyon/todo/
-│       │   ├── MainActivity.kt           入口 Activity；申请通知权限
+│       │   ├── MainActivity.kt           入口 Activity；申请通知权限；通知点击 taskId 深链（M8）
 │       │   ├── TodoApplication.kt        装配中心（数据库、仓库、提醒调度器）
 │       │   ├── model/                    Task / Priority / TaskStatus / Category
 │       │   ├── data/
 │       │   │   ├── TaskRepository.kt     唯一数据入口
 │       │   │   ├── local/                Room 实体、DAO、数据库、Converters
 │       │   │   └── remote/               AiModels、AiService
-│       │   ├── reminder/                 ReminderScheduler、Receiver、NotificationHelper
+│       │   ├── reminder/                 ReminderScheduler、Receiver、NotificationHelper、NotificationActionReceiver（M8）
 │       │   ├── ui/
 │       │   │   ├── theme/                主题
-│       │   │   ├── navigation/           AppNavHost 与路由
+│       │   │   ├── navigation/           AppNavHost、MainBottomBar（M9）与路由
 │       │   │   ├── components/           DateTimeField、PrioritySelector、CategorySelector
 │       │   │   ├── home/                 首页：分组、筛选、列表项
 │       │   │   ├── editor/               任务编辑页
 │       │   │   ├── detail/               任务详情页
-│       │   │   └── ai/                   AI 助手页（创建任务 / 任务规划）
+│       │   │   └── ai/                   AI 助手页（创建任务 / 任务规划 / 管理任务）
 │       │   └── util/                     TimeUtils
-│       └── test/java/com/lyon/todo/      单元测试（TimeUtilsTest 等）
-├── docs/                                 需求、规范、架构与 M0–M7 阶段文档
+│       └── test/java/com/lyon/todo/      单元测试（TimeUtilsTest、AiResponseParserTest、AiManageParserTest）
+├── docs/                                 需求、规范、架构与 M0–M10 阶段文档
 ├── gradle/libs.versions.toml             依赖版本目录
 └── README.md
 ```
 
-> 当前进度：M1 任务模型与单元测试、M2 任务 CRUD 与导航、M3 Room 数据库持久化、M4 任务分类与进度管理（自定义分类表与 `MIGRATION_1_2`、首页五组互斥分组与状态/分类筛选、详情页三态切换、逾期识别）、M5 本地定时提醒（AlarmManager + 通知、精确闹钟权限、重启恢复）、M6 AI 自然语言创建任务（OpenAI 兼容接口、可编辑确认卡片、确认后才保存）均已验收；M7 AI 任务规划与项目整合已完成开发与测试（规划 Tab、采纳确认弹窗、忽略、Snackbar、全量回归、release 构建检查、文档定稿），待最终提交确认后验收并打 `v1.0` 标签。
+> 当前进度：M1 任务模型与单元测试、M2 任务 CRUD 与导航、M3 Room 数据库持久化、M4 任务分类与进度管理（自定义分类表与 `MIGRATION_1_2`、首页五组互斥分组与状态/分类筛选、详情页三态切换、逾期识别）、M5 本地定时提醒（AlarmManager + 通知、精确闹钟权限、重启恢复）、M6 AI 自然语言创建任务（OpenAI 兼容接口、可编辑确认卡片、确认后才保存）均已验收；M7 AI 任务规划与项目整合已完成开发与测试（规划 Tab、采纳确认弹窗、忽略、Snackbar、全量回归、release 构建检查、文档定稿），待最终提交确认后验收并打 `v1.0` 标签。M8–M10 阶段文档已编写完成，待确认 Q7–Q14 后按顺序开发。
 
 ---
 
@@ -193,10 +205,11 @@ AI_MODEL=deepseek-chat
 ## 已知限制与不做范围
 
 - 自定义分类不支持删除、重命名、排序。
-- 提醒不支持重复、稍后提醒（Snooze）、自定义铃声、通知内操作按钮、点击深链到任务详情。
+- 提醒不支持重复、自定义稍后时长（固定 10 分钟）、自定义铃声、通知内"删除"按钮（删除仍在详情页操作）。
 - 应用被强制停止或覆盖安装后系统会清空闹钟，需重新打开应用（自动重排）才恢复；修改系统时区后需重新打开应用或重启才按新时区重算。
 - AI 为单轮调用：不支持多轮对话、流式输出、设置页切换服务商；规划建议不支持拖拽微调；采纳中途失败不回滚已创建任务。
-- 不做统计报表、日历/甘特图视图、多维度分析、AI 自动修改任务。
+- AI 管理已有任务（M10）一次只操作一条未完成任务，不支持批量、多轮追问与候选点选；无论 AI 给出什么操作，都只在用户确认后才写库。
+- 不做统计报表、日历/甘特图视图、多维度分析、删除撤销。
 - Release 构建未配置签名、未开启代码混淆。
 
 ---
@@ -204,5 +217,5 @@ AI_MODEL=deepseek-chat
 ## Git 约定
 
 - 未经用户确认不执行 `git commit` / `git push`。
-- 每阶段验收后一条提交，提交信息见 [docs/development-plan.md](docs/development-plan.md) 第 8 节；建议同时打标签 `m0` … `m7`，M7 完成后打 `v1.0`。
+- 每阶段验收后一条提交，提交信息见 [docs/development-plan.md](docs/development-plan.md) 第 8 节；建议同时打标签 `m0` … `m10`，M7 完成后打 `v1.0`。
 - 仓库已初始化并关联远端 `origin/main`（初始提交 `6c23997`）；每阶段验收后一条提交，需用户确认后执行。

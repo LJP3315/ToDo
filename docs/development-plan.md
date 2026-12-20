@@ -30,8 +30,11 @@
 | M5 | [M5-reminder.md](M5-reminder.md) | Android 定时提醒 | M4 | `reminder/*` 四文件；权限处理；提醒同步与重启恢复 |
 | M6 | [M6-ai-parsing.md](M6-ai-parsing.md) | AI 自然语言创建任务 | M5 | `AiModels`/`AiService.parseTask`；AI 助手页（解析 Tab）；确认后保存 |
 | M7 | [M7-ai-planning.md](M7-ai-planning.md) | AI 任务规划与项目整合 | M6 | `AiService.planTasks`；规划 Tab；全量回归；发布构建检查；README 定稿 |
+| M8 | [M8-notification-actions.md](M8-notification-actions.md) | 通知内操作与提醒闭环 | M7 | `NotificationActionReceiver`；通知 3 个操作按钮（完成 / 稍后 10 分钟 / 查看）；`TaskRepository.snoozeReminder`；点击通知直达详情 |
+| M9 | [M9-bottom-navigation.md](M9-bottom-navigation.md) | 底部导航栏 | M8 | `MainBottomBar`（首页 / 中间＋ / AI 助手）；AI 助手成为一级页面；首页移除 FAB 与顶部 AI 按钮 |
+| M10 | [M10-ai-manage-tasks.md](M10-ai-manage-tasks.md) | AI 管理已有任务 | M9 | `AiService.manageTasks`；`TaskOperation` 操作提案；管理任务 Tab；确认后才写库；`AiManageParserTest` |
 
-**依赖链**：`M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7`，严格线性，不可跳阶段、不可并行。
+**依赖链**：`M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M10`，严格线性，不可跳阶段、不可并行。
 
 ### 为什么必须是这个顺序
 
@@ -41,6 +44,10 @@
 - **M4 依赖持久化**：自定义分类需要新表 + 迁移，必须在 Room 之后。
 - **M5 依赖完整数据与仓库**：提醒同步规则挂在 Repository 的写操作上，需要 M3 的持久化和 M4 的状态管理都就位；且提醒必须独立于 AI（先于 M6）。
 - **M6 → M7**：规划复用 M6 的 `AiService` 请求基础设施与 AI 页面；AI 必须在基础功能全部稳定之后再做。
+- **M7 → M8 → M9 → M10**（v1.0 之后的体验增强）：
+  - **M8 先做完提醒闭环**：只动通知与提醒链路（`NotificationHelper`、`NotificationActionReceiver`、`TaskRepository`、`MainActivity`、`AppNavHost`），不依赖任何 UI 结构变化，风险最低、收益最直接。
+  - **M9 再改页面结构**：底栏要求 AI 助手成为一级页面、首页去掉 FAB/顶部 AI 按钮，会改动 `HomeScreen`/`AiAssistantScreen` 签名与本阶段刚改过的 `AppNavHost`；放在 M8 之后可避免同一文件交叉改动，也保证通知直达详情在最终导航结构下回归。
+  - **M10 最后做 AI 管理已有任务**：复用 M6/M7 的 `AiService` 基础设施，且新增的第三个 Tab 需要 M9 确立的底栏与一级页面结构；写操作风险最高，放在结构稳定、回归基线完整的最后阶段。
 
 ---
 
@@ -81,9 +88,17 @@
 | Q1 | M4 | 首页"今日待办"如何定义？无截止时间/未来截止的任务放哪里？ | 采用 architecture.md 7.5 的五组互斥分组，增加"待开始"组承载其余未完成任务 |
 | Q2 | M4 | 自定义分类是否支持删除/重命名？ | 不支持，仅支持新增与选择（需求未要求） |
 | Q3 | M5 | 用户拒绝精确闹钟权限时怎么办？ | 降级为非精确闹钟（可能延迟几分钟），编辑器内提示并提供"去授权"入口 |
-| Q4 | M5 | 通知点击后的行为？ | 打开应用首页，不做深链到任务详情 |
+| Q4 | M5 | 通知点击后的行为？ | 打开应用首页，不做深链到任务详情（**已被 M8 的 Q8 取代**） |
 | Q5 | M6 | AI 服务商与配置方式？ | OpenAI 兼容接口；`local.properties` 配置 `AI_BASE_URL/AI_API_KEY/AI_MODEL` → `BuildConfig` |
 | Q6 | M7 | "采纳"AI 规划的具体含义？ | 确认后为每条规划创建一个新任务（`dueAt`=结束时间，`remindAt`=开始时间），不修改已有任务 |
+| Q7 | M8 | 通知上放哪 3 个操作按钮？各自行为是什么？ | **完成**（标记已完成并清除通知/闹钟）、**稍后 10 分钟**（`remindAt` 推迟 10 分钟并重排闹钟）、**查看**（打开任务详情）；不放"删除"按钮（不可逆、易误触） |
+| Q8 | M8 | 点击通知正文 / "查看"跳到哪里？ | 直达对应任务详情页（取代 Q4） |
+| Q9 | M9 | 底栏结构、显隐规则与保存/取消后的去向？ | 首页（Tab）/ 中间"＋"（进新建页）/ AI 助手（Tab）；底栏只在首页与 AI 助手显示，编辑页/详情页隐藏；保存/取消后回到发起页面 |
+| Q10 | M9 | AI 助手 Tab 的图标？ | `Icons.Default.Star`（不引入 `material-icons-extended`；首页 `Home`、中间 `Add`） |
+| Q11 | M10 | "管理任务"支持哪些操作、作用在哪些任务上？ | 只支持修改 / 标记完成 / 删除，一次一条任务；只匹配未完成任务 |
+| Q12 | M10 | 未完成任务较多时如何截取？ | 按截止时间升序（无截止时间排后），最多取前 30 条作为 AI 快照 |
+| Q13 | M10 | 写库前如何确认？ | 操作确认卡片即确认步骤（展示字段原值 → 新值 / 删除警告），点"确认修改/确认完成/确认删除"才写库；不额外弹二次 `AlertDialog` |
+| Q14 | M10 | AI 无法确定目标时怎么办？ | AI 返回 `UNKNOWN` + 中文 `note`，错误卡片原样展示并提示换更具体的说法；不做候选任务点选，不让 AI 猜测 |
 
 > 若用户在对应阶段选择不同方案，先更新 `architecture.md` 与阶段文档，再开始编码。
 
@@ -101,6 +116,9 @@
 | M5 | ✅ 已验收 | 2026-12-19 | 2026-12-19 | cfac9b4 | Q3、Q4 已确认采用默认方案；已验收并提交 |
 | M6 | ✅ 已验收 | 2026-12-19 | 2026-12-20 | 538778e | Q5 已确认：OpenAI 兼容接口 + local.properties 配置；含解析纯函数单测 14 个；模拟器功能测试与 M1–M5 回归通过 |
 | M7 | 🟨 进行中 | 2026-12-20 | 2026-12-20（功能与测试完成） | 待提交 | Q6 已确认采用默认方案（确认后为每条建议新建任务，不修改已有任务）；单测、debug/release 构建与模拟器功能测试完成；待用户确认后最终提交并打 v1.0 标签 |
+| M8 | ⬜ 未开始 | — | — | — | 阶段文档已编写；待确认 Q7、Q8 后开始 |
+| M9 | ⬜ 未开始 | — | — | — | 阶段文档已编写；待确认 Q9、Q10 后开始；前置 M8 |
+| M10 | ⬜ 未开始 | — | — | — | 阶段文档已编写；待确认 Q11–Q14 后开始；前置 M9 |
 
 状态取值：⬜ 未开始 / 🟨 进行中 / ✅ 已验收
 
@@ -110,7 +128,10 @@
 
 | 日期 | 阶段 | 变更内容 | 原因 | 影响的文档/文件 | 用户是否确认 |
 |---|---|---|---|---|---|
-| — | — | （暂无） | | | |
+| 2026-12-20 | M8 | 通知点击行为从"只回到应用首页"（Q4）改为直达对应任务详情页（`detail/{taskId}`） | 新增通知"查看"按钮与提醒闭环，任务多时回首页找不到对应任务 | Q4、`architecture.md` 第 6/9 节、`M5-reminder.md`、`M8-notification-actions.md` | 待确认 |
+| 2026-12-20 | M8 | `NotificationHelper.showReminder` 增加 3 个通知 action；新增 `NotificationActionReceiver`；`MainActivity` 解析 Intent taskId 并重写 `onNewIntent`；`AppNavHost` 增加带默认值的 `pendingTaskId`/`onPendingTaskHandled` 参数；`TaskRepository` 追加 `snoozeReminder`；Manifest 注册 `NotificationActionReceiver` | M8 通知内操作与深链，只增不改既有签名/路由 | `architecture.md` 第 3/3.1/5.1/6/8/9 节、`M8-notification-actions.md` | 待确认 |
+| 2026-12-20 | M9 | 新增 `MainBottomBar`；`AppNavHost` 外层套底栏 `Scaffold`（仅 home/ai 显示）；`HomeScreen` 签名去掉 `onAddTask`/`onOpenAi` 并移除 FAB 与顶部"AI 助手"按钮；`AiAssistantScreen` 去掉 `onBack` 改为 `onSaved`（`AiViewModel` 追加 `consumeSaved()`） | 底部导航栏需求：首页与 AI 成为一级页面、新建入口统一上移、AI 页去返回箭头 | `architecture.md` 第 3/3.1/7.1/9 节、`M1-task-model-ui.md`、`M6-ai-parsing.md`、`M7-ai-planning.md`、`M9-bottom-navigation.md` | 待确认 |
+| 2026-12-20 | M10 | `AiModels` 新增 `ManageAction`/`TaskOperation`/`ManageDto`/`TaskSnapshotDto`；`AiService` 新增 `manageTasks`/`buildManagePrompt`/`mapManageDtoToOperation`；`TaskRepository` 追加 `getAllTasksOnce`；`AiTab` 追加 `MANAGE`；`AiUiState` 追加管理相关字段与函数 | M10 AI 管理已有任务，只增不改既有方法 | `architecture.md` 第 3.1/5.1/5.3/7.1/9 节、`M10-ai-manage-tasks.md` | 待确认 |
 
 ---
 
@@ -126,8 +147,11 @@
 | M5 | `feat(M5): add local task reminders with AlarmManager and notifications` |
 | M6 | `feat(M6): add AI natural language task parsing with confirmation` |
 | M7 | `feat(M7): add AI task planning and final integration` |
+| M8 | `feat(M8): add notification actions (complete, snooze) and deep link to task detail` |
+| M9 | `feat(M9): add bottom navigation bar with center add button` |
+| M10 | `feat(M10): let AI manage existing tasks with confirmation` |
 
-建议在每阶段验收后额外打标签：`git tag m0` … `git tag m7`，便于回溯。
+建议在每阶段验收后额外打标签：`git tag m0` … `git tag m10`（M7 完成后打 `v1.0`），便于回溯。
 
 > 仓库已初始化并关联远端 `origin/main`（初始提交 `6c23997`）；每阶段验收后按上表提交，需用户确认后执行。
 
@@ -156,6 +180,13 @@
 - [x] 架构符合 MVVM，无冗余抽象；无未列入依赖清单的第三方库
 - [x] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
 - [ ] README 与全部阶段文档定稿，进度表全部 ✅（待用户确认后更新 M7 状态）
+
+**M8–M10 增强功能验收（各阶段完成时勾选）**
+
+- [ ] M8 通知内操作：通知提供"完成 / 稍后 10 分钟 / 查看"；稍后提醒重排闹钟；点击通知/查看直达任务详情；不提供通知内删除
+- [ ] M9 底部导航栏：首页 / 中间＋ / AI 助手；底栏仅在首页与 AI 页显示；AI 助手成为一级页面；保存/取消后回到发起页面
+- [ ] M10 AI 管理已有任务：修改 / 完成 / 删除三种操作，仅未完成任务、一次一条；AI 只给提案，用户确认后才写库；无法确定目标时返回 `UNKNOWN` 并提示
+- [ ] 三个阶段均无新增未登记依赖与权限；`AiManageParserTest` 与既有单元测试全部通过
 
 ---
 
