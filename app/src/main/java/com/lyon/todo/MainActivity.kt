@@ -1,6 +1,7 @@
 package com.lyon.todo
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -8,7 +9,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
+import com.lyon.todo.reminder.NotificationHelper
 import com.lyon.todo.ui.navigation.AppNavHost
 import com.lyon.todo.ui.theme.ToDoTheme
 
@@ -18,16 +21,32 @@ class MainActivity : ComponentActivity() {
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    // Compose 状态：冷启动读 onCreate 的 Intent，热启动由 onNewIntent 更新，AppNavHost 消费后清空
+    private val pendingTaskId = mutableStateOf<Long?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingTaskId.value = readTaskId(intent)
         requestNotificationPermissionIfNeeded()
         enableEdgeToEdge()
         setContent {
             ToDoTheme {
-                AppNavHost()
+                AppNavHost(
+                    pendingTaskId = pendingTaskId.value,
+                    onPendingTaskHandled = { pendingTaskId.value = null }
+                )
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingTaskId.value = readTaskId(intent)
+    }
+
+    private fun readTaskId(intent: Intent?): Long? =
+        intent?.getLongExtra(NotificationHelper.EXTRA_TASK_ID, -1L)?.takeIf { it != -1L }
 
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return

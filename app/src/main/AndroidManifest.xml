@@ -35,6 +35,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".reminder.NotificationActionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".reminder.BootReceiver"
             android:exported="false">
             <intent-filter>

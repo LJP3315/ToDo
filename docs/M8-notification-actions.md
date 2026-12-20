@@ -1,6 +1,6 @@
 # M8 · 通知内操作与提醒闭环（notification-actions）
 
-> 前置里程碑：M7（v1.0） ｜ 后续里程碑：M9 ｜ 文档状态：未开始
+> 前置里程碑：M7（v1.0） ｜ 后续里程碑：M9 ｜ 文档状态：进行中（代码完成，待设备测试）
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md` 第 5.1、6、8 节
 
 ---
@@ -371,7 +371,7 @@ fun AppNavHost(
 - 修改文件：reminder/NotificationHelper.kt、data/TaskRepository.kt、MainActivity.kt、ui/navigation/AppNavHost.kt、app/src/main/AndroidManifest.xml、docs/architecture.md、docs/development-plan.md、README.md
 - 核心技术知识：（NotificationCompat action、PendingIntent filterEquals 与 action 区分、goAsync Receiver、仓库唯一调度点 snoozeReminder、MainActivity onNewIntent + Compose 状态传递、LaunchedEffect 消费一次性导航事件）
 - 重要执行流程：到点 → ReminderReceiver → showReminder（3 actions）；点完成 → NotificationActionReceiver → updateStatus(DONE) → syncReminder → cancel（清闹钟+通知）；点稍后 → snoozeReminder → cancel → updateTask(remindAt=now+10m) → schedule；点通知/查看 → MainActivity（onCreate/onNewIntent）→ pendingTaskId → AppNavHost LaunchedEffect → detail/{id}
-- 已知问题：（如无可填"无"）
+- 已知问题：`./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 已通过；第 6 节设备端功能测试（通知按钮、稍后重排、点击直达详情、冷/热启动、异常与边界情况）待用户在模拟器/真机执行后逐项确认
 - Git Commit：feat(M8): add notification actions (complete, snooze) and deep link to task detail
 - 下一阶段目标：M9 底部导航栏（首页 / 中间新建按钮 / AI 助手）
 ```

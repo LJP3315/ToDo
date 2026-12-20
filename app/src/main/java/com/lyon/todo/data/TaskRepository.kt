@@ -75,6 +75,19 @@ class TaskRepository(
         categoryDao.deleteByName(trimmed)
     }
 
+    /**
+     * 稍后提醒：先取消当前闹钟与通知，再更新 remindAt 并交给 updateTask 重排。
+     * 基于 now 而非旧 remindAt，避免到点后延迟点击立即再次触发。
+     */
+    suspend fun snoozeReminder(id: Long, minutes: Long = DEFAULT_SNOOZE_MINUTES): Boolean {
+        if (minutes <= 0) return false
+        val task = getTask(id) ?: return false
+        if (task.status == TaskStatus.DONE) return false
+        reminderScheduler.cancel(id)
+        updateTask(task.copy(remindAt = LocalDateTime.now().plusMinutes(minutes)))
+        return true
+    }
+
     /** 应用启动/开机时调用：闹钟不持久，系统重启或强停后必须重排 */
     suspend fun rescheduleAllReminders() {
         val now = LocalDateTime.now()
@@ -92,5 +105,9 @@ class TaskRepository(
         } else {
             reminderScheduler.schedule(task.id, task.title, remindAt)
         }
+    }
+
+    companion object {
+        const val DEFAULT_SNOOZE_MINUTES = 10L
     }
 }

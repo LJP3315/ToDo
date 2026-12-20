@@ -1,6 +1,7 @@
 package com.lyon.todo.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -22,7 +23,17 @@ object Routes {
 }
 
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(
+    pendingTaskId: Long? = null,
+    onPendingTaskHandled: () -> Unit = {},
+    navController: NavHostController = rememberNavController()
+) {
+    // 通知点击/查看的一次性导航：冷启动先经过首页再压栈详情，消费后立即清空
+    LaunchedEffect(pendingTaskId) {
+        val taskId = pendingTaskId ?: return@LaunchedEffect
+        navController.navigate(Routes.detail(taskId)) { launchSingleTop = true }
+        onPendingTaskHandled()
+    }
     NavHost(navController = navController, startDestination = Routes.HOME) {
         composable(Routes.HOME) {
             HomeScreen(

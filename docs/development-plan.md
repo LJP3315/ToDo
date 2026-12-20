@@ -116,7 +116,7 @@
 | M5 | ✅ 已验收 | 2026-12-19 | 2026-12-19 | cfac9b4 | Q3、Q4 已确认采用默认方案；已验收并提交 |
 | M6 | ✅ 已验收 | 2026-12-19 | 2026-12-20 | 538778e | Q5 已确认：OpenAI 兼容接口 + local.properties 配置；含解析纯函数单测 14 个；模拟器功能测试与 M1–M5 回归通过 |
 | M7 | 🟨 进行中 | 2026-12-20 | 2026-12-20（功能与测试完成） | 待提交 | Q6 已确认采用默认方案（确认后为每条建议新建任务，不修改已有任务）；单测、debug/release 构建与模拟器功能测试完成；待用户确认后最终提交并打 v1.0 标签 |
-| M8 | ⬜ 未开始 | — | — | — | 阶段文档已编写；待确认 Q7、Q8 后开始 |
+| M8 | 🟨 进行中 | 2026-12-21 | — | — | Q7、Q8 已确认采用默认方案；代码实现与 `assembleDebug`/`testDebugUnitTest` 完成，待设备端功能测试与验收 |
 | M9 | ⬜ 未开始 | — | — | — | 阶段文档已编写；待确认 Q9、Q10 后开始；前置 M8 |
 | M10 | ⬜ 未开始 | — | — | — | 阶段文档已编写；待确认 Q11–Q14 后开始；前置 M9 |
 
@@ -128,8 +128,8 @@
 
 | 日期 | 阶段 | 变更内容 | 原因 | 影响的文档/文件 | 用户是否确认 |
 |---|---|---|---|---|---|
-| 2026-12-20 | M8 | 通知点击行为从"只回到应用首页"（Q4）改为直达对应任务详情页（`detail/{taskId}`） | 新增通知"查看"按钮与提醒闭环，任务多时回首页找不到对应任务 | Q4、`architecture.md` 第 6/9 节、`M5-reminder.md`、`M8-notification-actions.md` | 待确认 |
-| 2026-12-20 | M8 | `NotificationHelper.showReminder` 增加 3 个通知 action；新增 `NotificationActionReceiver`；`MainActivity` 解析 Intent taskId 并重写 `onNewIntent`；`AppNavHost` 增加带默认值的 `pendingTaskId`/`onPendingTaskHandled` 参数；`TaskRepository` 追加 `snoozeReminder`；Manifest 注册 `NotificationActionReceiver` | M8 通知内操作与深链，只增不改既有签名/路由 | `architecture.md` 第 3/3.1/5.1/6/8/9 节、`M8-notification-actions.md` | 待确认 |
+| 2026-12-20 | M8 | 通知点击行为从"只回到应用首页"（Q4）改为直达对应任务详情页（`detail/{taskId}`） | 新增通知"查看"按钮与提醒闭环，任务多时回首页找不到对应任务 | Q4、`architecture.md` 第 6/9 节、`M5-reminder.md`、`M8-notification-actions.md` | 已确认（2026-12-21，Q7/Q8 采用默认方案） |
+| 2026-12-20 | M8 | `NotificationHelper.showReminder` 增加 3 个通知 action；新增 `NotificationActionReceiver`；`MainActivity` 解析 Intent taskId 并重写 `onNewIntent`；`AppNavHost` 增加带默认值的 `pendingTaskId`/`onPendingTaskHandled` 参数；`TaskRepository` 追加 `snoozeReminder`；Manifest 注册 `NotificationActionReceiver` | M8 通知内操作与深链，只增不改既有签名/路由 | `architecture.md` 第 3/3.1/5.1/6/8/9 节、`M8-notification-actions.md` | 已确认（2026-12-21） |
 | 2026-12-20 | M9 | 新增 `MainBottomBar`；`AppNavHost` 外层套底栏 `Scaffold`（仅 home/ai 显示）；`HomeScreen` 签名去掉 `onAddTask`/`onOpenAi` 并移除 FAB 与顶部"AI 助手"按钮；`AiAssistantScreen` 去掉 `onBack` 改为 `onSaved`（`AiViewModel` 追加 `consumeSaved()`） | 底部导航栏需求：首页与 AI 成为一级页面、新建入口统一上移、AI 页去返回箭头 | `architecture.md` 第 3/3.1/7.1/9 节、`M1-task-model-ui.md`、`M6-ai-parsing.md`、`M7-ai-planning.md`、`M9-bottom-navigation.md` | 待确认 |
 | 2026-12-20 | M10 | `AiModels` 新增 `ManageAction`/`TaskOperation`/`ManageDto`/`TaskSnapshotDto`；`AiService` 新增 `manageTasks`/`buildManagePrompt`/`mapManageDtoToOperation`；`TaskRepository` 追加 `getAllTasksOnce`；`AiTab` 追加 `MANAGE`；`AiUiState` 追加管理相关字段与函数 | M10 AI 管理已有任务，只增不改既有方法 | `architecture.md` 第 3.1/5.1/5.3/7.1/9 节、`M10-ai-manage-tasks.md` | 待确认 |
 
