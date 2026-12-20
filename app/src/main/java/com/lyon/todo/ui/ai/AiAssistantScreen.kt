@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -38,10 +39,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lyon.todo.data.remote.ManageAction
 import com.lyon.todo.data.remote.ParsedTaskDraft
 import com.lyon.todo.data.remote.PlanItem
 import com.lyon.todo.data.remote.PlanSuggestion
+import com.lyon.todo.data.remote.TaskOperation
 import com.lyon.todo.model.Priority
+import com.lyon.todo.model.Task
 import com.lyon.todo.ui.components.CategorySelector
 import com.lyon.todo.ui.components.DateTimeField
 import com.lyon.todo.ui.components.PrioritySelector
@@ -119,6 +123,15 @@ fun AiAssistantScreen(
                     onAdopt = viewModel::adoptSuggestion,
                     onIgnore = viewModel::ignoreSuggestion
                 )
+
+                AiTab.MANAGE -> ManageTab(
+                    uiState = uiState,
+                    onManageInputChange = viewModel::onManageInputChange,
+                    onManage = viewModel::manage,
+                    onDismissManageError = viewModel::dismissManageError,
+                    onConfirmOperation = viewModel::confirmOperation,
+                    onDismissOperation = viewModel::dismissOperation
+                )
             }
         }
     }
@@ -167,6 +180,227 @@ private fun CreateTaskTab(
             )
         }
     }
+}
+
+@Composable
+private fun ManageTab(
+    uiState: AiUiState,
+    onManageInputChange: (String) -> Unit,
+    onManage: () -> Unit,
+    onDismissManageError: () -> Unit,
+    onConfirmOperation: () -> Unit,
+    onDismissOperation: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        ManageInputCard(
+            manageInput = uiState.manageInput,
+            isManaging = uiState.isManaging,
+            onManageInputChange = onManageInputChange,
+            onManage = onManage
+        )
+        uiState.manageError?.let { error ->
+            ManageErrorCard(
+                message = error,
+                onRetry = onManage,
+                onDismiss = onDismissManageError
+            )
+        }
+        uiState.operation?.let { operation ->
+            OperationCard(
+                operation = operation,
+                onDismiss = onDismissOperation,
+                onConfirm = onConfirmOperation
+            )
+        }
+    }
+}
+
+@Composable
+private fun ManageInputCard(
+    manageInput: String,
+    isManaging: Boolean,
+    onManageInputChange: (String) -> Unit,
+    onManage: () -> Unit
+) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "AI 管理已有任务",
+                style = MaterialTheme.typography.titleMedium
+            )
+            OutlinedTextField(
+                value = manageInput,
+                onValueChange = onManageInputChange,
+                label = { Text("描述要对任务做什么") },
+                placeholder = {
+                    Text("把明天的 Java 实验改到后天下午三点，或删除英语作业，或把复习标记为完成。")
+                },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (isManaging) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    Text("AI 正在处理…", style = MaterialTheme.typography.bodyMedium)
+                }
+            } else {
+                Button(
+                    onClick = onManage,
+                    enabled = manageInput.isNotBlank() && !isManaging,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("执行")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManageErrorCard(
+    message: String,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onRetry) {
+                    Text("重试")
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("关闭")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OperationCard(
+    operation: TaskOperation,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "待确认操作（确认后才会修改任务）",
+                style = MaterialTheme.typography.titleMedium
+            )
+            when (operation.action) {
+                ManageAction.UPDATE -> {
+                    val updated = operation.updated
+                    if (updated != null) {
+                        Text(
+                            text = "修改任务：${operation.original.title}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        buildDiffRows(operation.original, updated).forEach { (label, change) ->
+                            Text(
+                                text = "$label：$change",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+
+                ManageAction.COMPLETE -> {
+                    Text(
+                        text = "将任务标记为已完成：${operation.original.title}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                ManageAction.DELETE -> {
+                    Text(
+                        text = "将删除任务：${operation.original.title}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "确认后任务将被删除，无法恢复",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text("取消")
+                }
+                Button(
+                    onClick = onConfirm,
+                    colors = if (operation.action == ManageAction.DELETE) {
+                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    }
+                ) {
+                    Text(
+                        when (operation.action) {
+                            ManageAction.UPDATE -> "确认修改"
+                            ManageAction.COMPLETE -> "确认完成"
+                            ManageAction.DELETE -> "确认删除"
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 只生成实际变化的字段，格式为「字段名 to 原值 → 新值」 */
+private fun buildDiffRows(original: Task, updated: Task): List<Pair<String, String>> {
+    val rows = mutableListOf<Pair<String, String>>()
+    if (original.title != updated.title) {
+        rows += "标题" to "${original.title} → ${updated.title}"
+    }
+    if (original.description != updated.description) {
+        rows += "描述" to "${original.description.ifEmpty { "（空）" }} → ${updated.description.ifEmpty { "（空）" }}"
+    }
+    if (original.category != updated.category) {
+        rows += "分类" to "${original.category} → ${updated.category}"
+    }
+    if (original.priority != updated.priority) {
+        rows += "优先级" to "${original.priority.label} → ${updated.priority.label}"
+    }
+    if (original.dueAt != updated.dueAt) {
+        rows += "截止时间" to "${TimeUtils.formatFull(original.dueAt)} → ${TimeUtils.formatFull(updated.dueAt)}"
+    }
+    if (original.remindAt != updated.remindAt) {
+        rows += "提醒时间" to "${TimeUtils.formatFull(original.remindAt)} → ${TimeUtils.formatFull(updated.remindAt)}"
+    }
+    return rows
 }
 
 @Composable

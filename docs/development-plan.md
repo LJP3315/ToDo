@@ -115,10 +115,10 @@
 | M4 | ✅ 已验收 | 2026-12-19 | 2026-12-19 | ad99e1d | 已验收并提交 |
 | M5 | ✅ 已验收 | 2026-12-19 | 2026-12-19 | cfac9b4 | Q3、Q4 已确认采用默认方案；已验收并提交 |
 | M6 | ✅ 已验收 | 2026-12-19 | 2026-12-20 | 538778e | Q5 已确认：OpenAI 兼容接口 + local.properties 配置；含解析纯函数单测 14 个；模拟器功能测试与 M1–M5 回归通过 |
-| M7 | 🟨 进行中 | 2026-12-20 | 2026-12-20（功能与测试完成） | 待提交 | Q6 已确认采用默认方案（确认后为每条建议新建任务，不修改已有任务）；单测、debug/release 构建与模拟器功能测试完成；待用户确认后最终提交并打 v1.0 标签 |
-| M8 | 🟨 进行中 | 2026-12-21 | — | — | Q7、Q8 已确认采用默认方案；代码实现与 `assembleDebug`/`testDebugUnitTest` 完成，待设备端功能测试与验收 |
-| M9 | 🟨 进行中 | 2026-12-21 | — | — | Q9、Q10 已确认采用默认方案；代码实现与 `assembleDebug`/`testDebugUnitTest` 完成，待设备端功能测试与验收 |
-| M10 | ⬜ 未开始 | — | — | — | 阶段文档已编写；待确认 Q11–Q14 后开始；前置 M9 |
+| M7 | ✅ 已验收 | 2026-12-20 | 2026-12-20 | 72b24e6 | Q6 已确认采用默认方案（确认后为每条建议新建任务，不修改已有任务）；单测、debug/release 构建与模拟器功能测试完成；已验收并提交，已打 `v1.0` 标签（m7 标签缺失） |
+| M8 | ✅ 已验收 | 2026-12-21 | 2026-12-21 | 5e2c872 | Q7、Q8 已确认采用默认方案；通知"完成 / 稍后 10 分钟 / 查看"三按钮与通知深链实现完成；已验收并提交，已打 `m8` 标签 |
+| M9 | ✅ 已验收 | 2026-12-21 | 2026-12-21 | 3000004 | Q9、Q10 已确认采用默认方案；底栏（首页 / 中间＋ / AI 助手）实现完成；设备测试发现并修复底栏全屏问题；已验收并提交，已打 `m9` 标签 |
+| M10 | 🟨 进行中 | 2026-12-21 | 2026-12-21（功能与测试完成） | 待提交 | Q11–Q14 已确认采用默认方案；代码、`assembleDebug`/`testDebugUnitTest`（含 `AiManageParserTest` 15 个用例）与用户设备端功能验证（UPDATE / COMPLETE / UNKNOWN，开发者实测 DELETE）全部通过；待用户确认后提交并验收 |
 
 状态取值：⬜ 未开始 / 🟨 进行中 / ✅ 已验收
 
@@ -131,7 +131,7 @@
 | 2026-12-20 | M8 | 通知点击行为从"只回到应用首页"（Q4）改为直达对应任务详情页（`detail/{taskId}`） | 新增通知"查看"按钮与提醒闭环，任务多时回首页找不到对应任务 | Q4、`architecture.md` 第 6/9 节、`M5-reminder.md`、`M8-notification-actions.md` | 已确认（2026-12-21，Q7/Q8 采用默认方案） |
 | 2026-12-20 | M8 | `NotificationHelper.showReminder` 增加 3 个通知 action；新增 `NotificationActionReceiver`；`MainActivity` 解析 Intent taskId 并重写 `onNewIntent`；`AppNavHost` 增加带默认值的 `pendingTaskId`/`onPendingTaskHandled` 参数；`TaskRepository` 追加 `snoozeReminder`；Manifest 注册 `NotificationActionReceiver` | M8 通知内操作与深链，只增不改既有签名/路由 | `architecture.md` 第 3/3.1/5.1/6/8/9 节、`M8-notification-actions.md` | 已确认（2026-12-21） |
 | 2026-12-20 | M9 | 新增 `MainBottomBar`；`AppNavHost` 外层套底栏 `Scaffold`（仅 home/ai 显示）；`HomeScreen` 签名去掉 `onAddTask`/`onOpenAi` 并移除 FAB 与顶部"AI 助手"按钮；`AiAssistantScreen` 去掉 `onBack` 改为 `onSaved`（`AiViewModel` 追加 `consumeSaved()`） | 底部导航栏需求：首页与 AI 成为一级页面、新建入口统一上移、AI 页去返回箭头 | `architecture.md` 第 3/3.1/7.1/9 节、`M1-task-model-ui.md`、`M6-ai-parsing.md`、`M7-ai-planning.md`、`M9-bottom-navigation.md` | 已确认（2026-12-21） |
-| 2026-12-20 | M10 | `AiModels` 新增 `ManageAction`/`TaskOperation`/`ManageDto`/`TaskSnapshotDto`；`AiService` 新增 `manageTasks`/`buildManagePrompt`/`mapManageDtoToOperation`；`TaskRepository` 追加 `getAllTasksOnce`；`AiTab` 追加 `MANAGE`；`AiUiState` 追加管理相关字段与函数 | M10 AI 管理已有任务，只增不改既有方法 | `architecture.md` 第 3.1/5.1/5.3/7.1/9 节、`M10-ai-manage-tasks.md` | 待确认 |
+| 2026-12-20 | M10 | `AiModels` 新增 `ManageAction`/`TaskOperation`/`ManageDto`/`TaskSnapshotDto`；`AiService` 新增 `manageTasks`/`buildManagePrompt`/`mapManageDtoToOperation`；`TaskRepository` 追加 `getAllTasksOnce`；`AiTab` 追加 `MANAGE`；`AiUiState` 追加管理相关字段与函数 | M10 AI 管理已有任务，只增不改既有方法 | `architecture.md` 第 3.1/5.1/5.3/7.1/9 节、`M10-ai-manage-tasks.md` | 已确认（2026-12-21，Q11–Q14 采用默认方案） |
 
 ---
 
@@ -179,14 +179,14 @@
 - [x] AI 任务规划：生成建议 → 采纳或忽略；不自动修改任务
 - [x] 架构符合 MVVM，无冗余抽象；无未列入依赖清单的第三方库
 - [x] `./gradlew :app:assembleDebug` 与 `:app:testDebugUnitTest` 通过
-- [ ] README 与全部阶段文档定稿，进度表全部 ✅（待用户确认后更新 M7 状态）
+- [x] README 与全部阶段文档定稿，进度表已更新（M1–M9 全部 ✅；M10 功能与测试完成，待提交后标记 ✅）
 
 **M8–M10 增强功能验收（各阶段完成时勾选）**
 
-- [ ] M8 通知内操作：通知提供"完成 / 稍后 10 分钟 / 查看"；稍后提醒重排闹钟；点击通知/查看直达任务详情；不提供通知内删除
-- [ ] M9 底部导航栏：首页 / 中间＋ / AI 助手；底栏仅在首页与 AI 页显示；AI 助手成为一级页面；保存/取消后回到发起页面
-- [ ] M10 AI 管理已有任务：修改 / 完成 / 删除三种操作，仅未完成任务、一次一条；AI 只给提案，用户确认后才写库；无法确定目标时返回 `UNKNOWN` 并提示
-- [ ] 三个阶段均无新增未登记依赖与权限；`AiManageParserTest` 与既有单元测试全部通过
+- [x] M8 通知内操作：通知提供"完成 / 稍后 10 分钟 / 查看"；稍后提醒重排闹钟；点击通知/查看直达任务详情；不提供通知内删除
+- [x] M9 底部导航栏：首页 / 中间＋ / AI 助手；底栏仅在首页与 AI 页显示；AI 助手成为一级页面；保存/取消后回到发起页面
+- [x] M10 AI 管理已有任务：修改 / 完成 / 删除三种操作，仅未完成任务、一次一条；AI 只给提案，用户确认后才写库；无法确定目标时返回 `UNKNOWN` 并提示
+- [x] 三个阶段均无新增未登记依赖与权限；`AiManageParserTest` 与既有单元测试全部通过
 
 ---
 

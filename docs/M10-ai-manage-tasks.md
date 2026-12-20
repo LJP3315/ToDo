@@ -1,6 +1,6 @@
 # M10 · AI 管理已有任务（ai-manage-tasks）
 
-> 前置里程碑：M9 ｜ 后续里程碑：无（功能收尾） ｜ 文档状态：未开始
+> 前置里程碑：M9 ｜ 后续里程碑：无（功能收尾） ｜ 文档状态：已完成（用户验证通过，待提交）
 > 对应规范：`docs/rules.md` 六步流程；技术契约：`docs/architecture.md` 第 5.1、5.3、7.1 节
 
 ---
@@ -23,7 +23,8 @@
 | Q13 | 写库前如何确认？ | **操作卡片本身就是确认步骤**：卡片展示"字段：原值 → 新值"对比（删除时显示"确认后无法恢复"），点击"确认修改 / 确认完成 / 确认删除"才调用 Repository 写库；点"取消"或离开页面不写库；**不额外弹二次 AlertDialog**（与"创建任务"草稿卡片"草稿即确认"的交互一致） |
 | Q14 | AI 无法确定目标（匹配多条 / 找不到 / 指令与增删改无关）时怎么办？ | AI 返回 `{"action":"UNKNOWN","note":"中文原因"}`，App 以错误卡片展示该说明，用户换更具体的说法重试；**不做候选任务点选列表**，也不让 AI 猜测 |
 
-> 用户确认后再开始编码；若变更操作集合或确认方式，先更新 `architecture.md` 5.3 节与本文档。
+> 用户于 2026-12-21 确认 Q11–Q14 全部采用默认方案，按上述契约实现。
+> 若后续变更操作集合或确认方式，先更新 `architecture.md` 5.3 节与本文档。
 
 ---
 
@@ -463,10 +464,18 @@ fun dismissOperation()
 ### M10 阶段总结
 - 完成的功能：F10-1 ~ F10-7
 - 新增文件：app/src/test/java/com/lyon/todo/data/remote/AiManageParserTest.kt
-- 修改文件：data/remote/AiModels.kt、data/remote/AiService.kt、data/TaskRepository.kt、ui/ai/AiViewModel.kt、ui/ai/AiAssistantScreen.kt、docs/architecture.md、docs/development-plan.md、README.md
-- 核心技术知识：（结构化操作提案 TaskOperation、JsonObject/JsonNull 区分清空与保持、纯函数白名单校验、任务快照上下文注入、UNKNOWN 协议、确认前不写库 + 重读当前任务 + 仅覆盖可编辑字段、isManaging 并发保护、Snackbar message 复用）
-- 重要执行流程：输入指令 → manage()（读取未完成任务 → 排序截取 30 条 → allCategories.first() → aiService.manageTasks）→ mapManageDtoToOperation 校验 → operation 提案卡片 → confirmOperation()（getTask 重读 → UPDATE 仅 copy 6 字段 / COMPLETE updateStatus / DELETE deleteTask）→ message → Snackbar；UNKNOWN/网络/校验错误 → manageError 错误卡片 → 重试
-- 已知问题：（如无可填"无"）
+- 修改文件：data/remote/AiModels.kt、data/remote/AiService.kt、data/TaskRepository.kt、ui/ai/AiViewModel.kt、ui/ai/AiAssistantScreen.kt、docs/architecture.md、docs/development-plan.md、README.md、docs/M10-ai-manage-tasks.md
+- 核心技术知识：结构化操作提案 `TaskOperation(action, original, updated)`；`JsonObject` + `JsonNull` 区分"清空字段"与"缺失即保持"；`JsonPrimitive.isString` 拒绝非字符串原始值；纯函数 `mapManageDtoToOperation` 做白名单校验（taskId 存在性、分类/优先级/时间格式、提醒 ≤ 截止、必须有实际变化）；任务快照上下文注入（`TaskSnapshotDto` 列表 JSON + 分类列表）；`UNKNOWN` 协议；确认前不写库 + 确认时 `getTask` 重读 + 仅覆盖 6 个可编辑字段；`isManaging`/`operation` 并发保护；复用 `message` + `consumeMessage()` 的 Snackbar
+- 重要执行流程：输入指令 → `manage()`（`getAllTasksOnce()` → 过滤已完成 → 按 dueAt 升序（null 在后）取前 30 条 → `allCategories.first()` → `aiService.manageTasks`）→ `mapManageDtoToOperation` 校验 → `operation` 提案卡片（UPDATE 显示"原值 → 新值"、COMPLETE/DELETE 显示任务名）→ `confirmOperation()`（`getTask` 重读 → UPDATE 仅 copy 6 字段 / COMPLETE 走 `updateStatus(DONE)` / DELETE 走 `deleteTask`）→ `message` → Snackbar；UNKNOWN / 网络 / 校验错误 → `manageError` 错误卡片（重试 / 关闭）
+- 测试结果：
+  · 单元测试：`:app:testDebugUnitTest` 全部通过（`AiManageParserTest` 15 个用例覆盖第 4.6 节表格全部 15 行；`AiResponseParserTest`、`TimeUtilsTest` 等既有测试不受影响）
+  · 构建：`./gradlew.bat :app:assembleDebug :app:testDebugUnitTest` BUILD SUCCESSFUL（仅 `AiAssistantScreen.kt` 既有 `TabRow` deprecation 提示）
+  · 模拟器（Pixel_6）功能测试：由用户按提供步骤自行验证 UPDATE / COMPLETE / UNKNOWN 三个分支，全部通过；开发者已实测 DELETE 全流程（新建英文任务 `testalpha` → 管理 Tab 输入英文指令 → 加载态 → 删除确认卡片含红色"确认后任务将被删除，无法恢复" → 取消不删除、输入保留 → 再次执行并确认 → Snackbar"已删除任务「testalpha」"、输入清空 → 首页该任务消失）；三个 Tab 展示、占位提示、空输入禁用"执行"、底栏显示均正常
+  · 说明：模拟器 ADB 不支持中文输入，端到端指令使用英文等义描述；中文指令的场景由纯函数单测与用户实机验证覆盖
+- 已知问题：
+  · 不支持批量操作、多轮追问、候选任务点选、操作撤销（本阶段明确范围）
+  · 模型若返回快照外 taskId / 非法分类 / 非法优先级 / 非法时间，本地映射会拒绝并提示重试，不会写库
+  · AI 可用性依赖网络与 `local.properties` 配置；离线时按 M6/M7 的统一错误映射提示
 - Git Commit：feat(M10): let AI manage existing tasks with confirmation
-- 下一阶段目标：全部计划功能完成
+- 下一阶段目标：全部计划功能完成（M0–M10 全流程收尾）
 ```

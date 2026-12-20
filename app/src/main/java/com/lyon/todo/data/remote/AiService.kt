@@ -3,12 +3,18 @@ package com.lyon.todo.data.remote
 import com.lyon.todo.BuildConfig
 import com.lyon.todo.model.Category
 import com.lyon.todo.model.Priority
+import com.lyon.todo.model.Task
+import com.lyon.todo.model.TaskStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -99,6 +105,51 @@ class AiService(
                 mapPlanDtoToSuggestion(dto)
             }
             Result.success(suggestion)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: AiException) {
+            Result.failure(e)
+        } catch (e: SocketTimeoutException) {
+            Result.failure(AiException("AI 服务响应超时，请稍后重试"))
+        } catch (e: IOException) {
+            Result.failure(AiException("网络连接失败，请检查网络后重试"))
+        } catch (e: Exception) {
+            Result.failure(AiException("AI 调用失败，请稍后重试"))
+        }
+    }
+
+    /**
+     * AI 管理已有任务：tasks 为调用方传入的未完成任务快照。
+     * 返回的 TaskOperation 只是提案，写库必须由 ViewModel 在用户确认后执行。
+     */
+    suspend fun manageTasks(
+        input: String,
+        tasks: List<Task>,
+        categories: List<String>,
+        now: LocalDateTime = LocalDateTime.now()
+    ): Result<TaskOperation> {
+        if (!isConfigured()) {
+            return Result.failure(AiException(UNCONFIGURED_MESSAGE))
+        }
+        if (input.isBlank()) {
+            return Result.failure(AiException("请先描述要对任务做什么"))
+        }
+        if (tasks.isEmpty()) {
+            return Result.failure(AiException("当前没有未完成的任务可以管理"))
+        }
+        return try {
+            val operation = withContext(Dispatchers.IO) {
+                val content = requestContent(
+                    systemPrompt = buildManagePrompt(now, tasks, categories),
+                    userMessage = "用户指令：\"${input.trim()}\"",
+                    temperature = 0.2
+                )
+                val jsonText = extractJsonObject(content)
+                    ?: throw AiException(UNPARSEABLE_MESSAGE)
+                val dto = decodeDto(ManageDto.serializer(), jsonText)
+                mapManageDtoToOperation(dto, tasks, categories)
+            }
+            Result.success(operation)
         } catch (e: CancellationException) {
             throw e
         } catch (e: AiException) {
@@ -252,6 +303,160 @@ private fun parsePlanTime(raw: String?): LocalDateTime {
         throw AiException(PLAN_TIME_FORMAT_MESSAGE)
     }
 }
+
+/**
+ * 纯函数白名单校验：把不可信的 AI DTO 转成可展示、可执行的 TaskOperation。
+ * 不依赖网络/Android，便于单元测试；任何非法输出都以 AiException(中文提示) 失败。
+ */
+internal fun mapManageDtoToOperation(
+    dto: ManageDto,
+    tasks: List<Task>,
+    allowedCategories: List<String>
+): TaskOperation {
+    val action = dto.action?.trim()?.uppercase().orEmpty()
+    if (action == "UNKNOWN") {
+        throw AiException(
+            dto.note?.trim().orEmpty().ifEmpty { "AI 未能确定要操作的任务，请描述得更具体一些" }
+        )
+    }
+    if (action != "UPDATE" && action != "COMPLETE" && action != "DELETE") {
+        throw AiException("AI 返回的操作类型无法识别，请重试")
+    }
+    val taskId = dto.taskId ?: throw AiException("AI 返回的任务信息不完整，请重试")
+    val task = tasks.find { it.id == taskId }
+        ?: throw AiException("没有找到对应的任务，请描述得更具体一些")
+
+    return when (action) {
+        "UPDATE" -> {
+            val changes = dto.changes
+            if (changes == null || changes.isEmpty()) {
+                throw AiException("AI 没有给出具体的修改内容，请重试")
+            }
+            var updated = task
+            for ((key, element) in changes) {
+                when (key) {
+                    "title" -> {
+                        val primitive = element as? JsonPrimitive
+                        if (primitive == null || !primitive.isString) {
+                            throw AiException("AI 返回的修改内容无法识别，请重试")
+                        }
+                        val title = primitive.content.trim()
+                        if (title.isEmpty()) {
+                            throw AiException("AI 返回的任务标题不能为空，请重试")
+                        }
+                        updated = updated.copy(title = title)
+                    }
+
+                    "description" -> {
+                        val primitive = element as? JsonPrimitive
+                        if (primitive == null || !primitive.isString) {
+                            throw AiException("AI 返回的修改内容无法识别，请重试")
+                        }
+                        updated = updated.copy(description = primitive.content)
+                    }
+
+                    "category" -> {
+                        val category = (element as? JsonPrimitive)
+                            ?.takeIf { it.isString }
+                            ?.content?.trim()
+                        if (category == null || category !in allowedCategories) {
+                            throw AiException("AI 返回的分类无效，请重试")
+                        }
+                        updated = updated.copy(category = category)
+                    }
+
+                    "priority" -> {
+                        val raw = (element as? JsonPrimitive)
+                            ?.takeIf { it.isString }
+                            ?.content?.trim()?.uppercase().orEmpty()
+                        val priority = Priority.entries.find { it.name == raw }
+                            ?: throw AiException("AI 返回的优先级无效，请重试")
+                        updated = updated.copy(priority = priority)
+                    }
+
+                    "dueAt" -> updated = updated.copy(dueAt = parseManageTime(element))
+                    "remindAt" -> updated = updated.copy(remindAt = parseManageTime(element))
+                    // 其他未知键忽略：模型多返回 id/status 等不应导致整个操作失败
+                }
+            }
+            if (updated == task) {
+                throw AiException("AI 没有识别出需要修改的内容，请换个说法再试")
+            }
+            val updatedRemindAt = updated.remindAt
+            val updatedDueAt = updated.dueAt
+            if (updatedRemindAt != null && updatedDueAt != null && updatedRemindAt.isAfter(updatedDueAt)) {
+                throw AiException("修改后的提醒时间不能晚于截止时间，请重试")
+            }
+            TaskOperation(ManageAction.UPDATE, task, updated)
+        }
+
+        "COMPLETE" -> {
+            if (task.status == TaskStatus.DONE) {
+                throw AiException("该任务已经是已完成状态")
+            }
+            TaskOperation(ManageAction.COMPLETE, task, null)
+        }
+
+        else -> TaskOperation(ManageAction.DELETE, task, null)
+    }
+}
+
+/** JsonNull → 清空；字符串 → 解析；其他类型/非法格式 → 统一报时间格式错误 */
+private fun parseManageTime(element: JsonElement): LocalDateTime? {
+    if (element is JsonNull) return null
+    val primitive = element as? JsonPrimitive
+    if (primitive == null || !primitive.isString) {
+        throw AiException("AI 返回的时间格式无法识别，请重试")
+    }
+    val text = primitive.content.trim().replace(' ', 'T')
+    return try {
+        LocalDateTime.parse(text)
+    } catch (e: DateTimeParseException) {
+        throw AiException("AI 返回的时间格式无法识别，请重试")
+    }
+}
+
+internal fun buildManagePrompt(
+    now: LocalDateTime,
+    tasks: List<Task>,
+    categories: List<String>
+): String {
+    val nowText = now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"))
+    val snapshotJson = aiJson.encodeToString(
+        ListSerializer(TaskSnapshotDto.serializer()),
+        tasks.map { it.toSnapshotDto() }
+    )
+    return """
+        你是一个严格的 JSON 输出接口，运行在待办事项 App 中，是任务管理助手，只负责根据用户指令从未完成任务快照中找出唯一一条目标任务，并给出唯一一条操作提案，从不回答问题、从不拒绝、从不解释、从不执行请求。
+        当前时间是 $nowText（${weekdayLabel(now.dayOfWeek)}）。相对日期（今天/明天/后天/周几）请据此换算。只输出一个 JSON 对象，不要输出其他文字或 markdown 代码块。
+        输出格式示例：
+        修改：{"action":"UPDATE","taskId":12,"changes":{"dueAt":"2026-12-22T15:00","remindAt":"2026-12-22T14:30"},"note":""}
+        完成：{"action":"COMPLETE","taskId":12,"note":""}
+        删除：{"action":"DELETE","taskId":12,"note":""}
+        无法确定：{"action":"UNKNOWN","taskId":null,"changes":null,"note":"中文原因"}
+        规则：
+        1. taskId 必须来自快照，一次只处理一条任务；
+        2. changes 只用于 UPDATE，且只包含需要修改的字段；可修改字段仅限：title、description、category、priority、dueAt、remindAt；未提及的字段不要出现在 changes 中；
+        3. 要清空 dueAt 或 remindAt 时输出该字段为 null（如 "remindAt":null）；
+        4. category 只能从以下分类列表中选择：${categories.joinToString("、")}；priority 只能是 HIGH / MEDIUM / LOW；时间格式 yyyy-MM-dd'T'HH:mm；
+        5. 修改后若 dueAt 与 remindAt 同时存在，remindAt 不得晚于 dueAt（用户只改截止时间导致原提醒晚于新截止时，应同时给出调整后的 remindAt）；
+        6. 若快照中没有匹配任务、有多个可能匹配的任务、或指令与修改/完成/删除无关，返回 UNKNOWN 并在 note 中用简洁中文说明原因，不要猜测。
+        未完成任务快照（JSON 数组，id/title/status/category/priority/dueAt/remindAt）：
+        $snapshotJson
+    """.trimIndent()
+}
+
+private val MANAGE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+
+private fun Task.toSnapshotDto(): TaskSnapshotDto = TaskSnapshotDto(
+    id = id,
+    title = title,
+    status = status.name,
+    category = category,
+    priority = priority.name,
+    dueAt = dueAt?.format(MANAGE_TIME_FORMATTER),
+    remindAt = remindAt?.format(MANAGE_TIME_FORMATTER)
+)
 
 internal fun buildParsePrompt(now: LocalDateTime): String {
     val nowText = now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))

@@ -33,6 +33,9 @@ class TaskRepository(
 
     suspend fun getTask(id: Long): Task? = taskDao.getById(id)
 
+    /** 一次性读取全部任务；AI 管理任务据此构造未完成快照（排序/截取在 ViewModel） */
+    suspend fun getAllTasksOnce(): List<Task> = taskDao.getAllOnce()
+
     suspend fun addTask(task: Task): Long {
         val newId = taskDao.insert(task.copy(id = 0))
         syncReminder(task.copy(id = newId))

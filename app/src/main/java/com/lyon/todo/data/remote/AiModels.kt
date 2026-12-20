@@ -2,7 +2,9 @@ package com.lyon.todo.data.remote
 
 import com.lyon.todo.model.Category
 import com.lyon.todo.model.Priority
+import com.lyon.todo.model.Task
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import java.time.LocalDateTime
 
 /** AI 解析出的任务草稿：可编辑、可放弃，不落库 */
@@ -31,6 +33,20 @@ data class PlanItem(
 data class PlanSuggestion(
     val items: List<PlanItem> = emptyList(),
     val note: String = ""
+)
+
+/** AI 管理已有任务支持的操作；UNKNOWN 不进入这里（未确定目标时直接转成错误提示） */
+enum class ManageAction(val label: String) {
+    UPDATE("修改"),
+    COMPLETE("完成"),
+    DELETE("删除")
+}
+
+/** AI 针对一条已有任务给出的操作提案；在用户确认前不写库 */
+data class TaskOperation(
+    val action: ManageAction,
+    val original: Task,            // 快照中被操作的任务（展示原值与执行时核对）
+    val updated: Task? = null      // 仅 UPDATE：应用变更后的任务；COMPLETE / DELETE 为 null
 )
 
 // 内部 DTO（internal，M7 复用）
@@ -74,4 +90,23 @@ internal data class PlanItemDto(
 internal data class PlanDto(
     val items: List<PlanItemDto> = emptyList(),
     val note: String? = null
+)
+
+@Serializable
+internal data class ManageDto(
+    val action: String? = null,    // "UPDATE" / "COMPLETE" / "DELETE" / "UNKNOWN"
+    val taskId: Long? = null,
+    val changes: JsonObject? = null,
+    val note: String? = null
+)
+
+@Serializable
+internal data class TaskSnapshotDto(
+    val id: Long,
+    val title: String,
+    val status: String,
+    val category: String,
+    val priority: String,
+    val dueAt: String? = null,
+    val remindAt: String? = null
 )

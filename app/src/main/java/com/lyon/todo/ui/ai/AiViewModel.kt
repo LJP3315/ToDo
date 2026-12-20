@@ -6,24 +6,32 @@ import androidx.lifecycle.viewModelScope
 import com.lyon.todo.TodoApplication
 import com.lyon.todo.data.remote.AiException
 import com.lyon.todo.data.remote.AiService
+import com.lyon.todo.data.remote.ManageAction
 import com.lyon.todo.data.remote.ParsedTaskDraft
 import com.lyon.todo.data.remote.PlanSuggestion
+import com.lyon.todo.data.remote.TaskOperation
 import com.lyon.todo.model.Category
 import com.lyon.todo.model.Priority
 import com.lyon.todo.model.Task
+import com.lyon.todo.model.TaskStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
+/** AI 管理任务只把最近的快照传给模型，避免任务多时 prompt 过长、结果不稳定 */
+private const val MAX_MANAGE_TASKS = 30
+
 enum class AiTab(val label: String) {
     CREATE("创建任务"),
-    PLAN("任务规划")
+    PLAN("任务规划"),
+    MANAGE("管理任务")
 }
 
 data class AiUiState(
@@ -38,6 +46,10 @@ data class AiUiState(
     val isPlanning: Boolean = false,
     val suggestion: PlanSuggestion? = null,
     val planError: String? = null,
+    val manageInput: String = "",
+    val isManaging: Boolean = false,
+    val operation: TaskOperation? = null,
+    val manageError: String? = null,
     val message: String? = null
 )
 
@@ -197,6 +209,110 @@ class AiViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun ignoreSuggestion() = _uiState.update { it.copy(suggestion = null, planInput = "") }
+
+    fun onManageInputChange(value: String) = _uiState.update { it.copy(manageInput = value) }
+
+    /**
+     * 读取未完成任务快照 → 按截止时间升序（无截止时间在后）取前 30 条 → 请求 AI。
+     * 结果只是操作提案，写库由 confirmOperation() 在用户确认后执行。
+     */
+    fun manage() {
+        val state = _uiState.value
+        if (state.isManaging) return
+        val input = state.manageInput.trim()
+        if (input.isEmpty()) {
+            _uiState.update { it.copy(manageError = "请先描述要对任务做什么") }
+            return
+        }
+        _uiState.update { it.copy(isManaging = true, manageError = null, operation = null) }
+        viewModelScope.launch {
+            val activeTasks = repository.getAllTasksOnce()
+                .filter { it.status != TaskStatus.DONE }
+                .sortedWith(compareBy<Task> { it.dueAt == null }.thenBy { it.dueAt })
+                .take(MAX_MANAGE_TASKS)
+            if (activeTasks.isEmpty()) {
+                _uiState.update {
+                    it.copy(isManaging = false, manageError = "当前没有未完成的任务可以管理")
+                }
+                return@launch
+            }
+            val categories = repository.allCategories.first()
+            val result = aiService.manageTasks(input, activeTasks, categories)
+            result.fold(
+                onSuccess = { operation ->
+                    _uiState.update { it.copy(operation = operation, isManaging = false) }
+                },
+                onFailure = { throwable ->
+                    val message = (throwable as? AiException)?.message ?: "AI 调用失败，请稍后重试"
+                    _uiState.update { it.copy(manageError = message, isManaging = false) }
+                }
+            )
+        }
+    }
+
+    fun dismissManageError() = _uiState.update { it.copy(manageError = null) }
+
+    /** 取消提案：保留 manageInput，方便用户改说法后重试 */
+    fun dismissOperation() = _uiState.update { it.copy(operation = null) }
+
+    /**
+     * 用户确认后才写库。先重读任务：确认期间任务可能被删除或被通知"完成"；
+     * UPDATE 只覆盖 6 个可编辑字段，避免旧快照覆盖最新的 status/completedAt/createdAt。
+     */
+    fun confirmOperation() {
+        val operation = _uiState.value.operation ?: return
+        viewModelScope.launch {
+            try {
+                val current = repository.getTask(operation.original.id)
+                if (current == null) {
+                    _uiState.update {
+                        it.copy(operation = null, manageError = "任务不存在或已被删除，请重新描述")
+                    }
+                    return@launch
+                }
+                val resultMessage = when (operation.action) {
+                    ManageAction.UPDATE -> {
+                        val updated = operation.updated ?: return@launch
+                        repository.updateTask(
+                            current.copy(
+                                title = updated.title,
+                                description = updated.description,
+                                category = updated.category,
+                                priority = updated.priority,
+                                dueAt = updated.dueAt,
+                                remindAt = updated.remindAt
+                            )
+                        )
+                        "已修改任务「${updated.title}」"
+                    }
+
+                    ManageAction.COMPLETE -> {
+                        // 走 updateStatus 才能维护 completedAt 并触发提醒取消
+                        repository.updateStatus(current.id, TaskStatus.DONE)
+                        "已完成任务「${current.title}」"
+                    }
+
+                    ManageAction.DELETE -> {
+                        repository.deleteTask(current.id)
+                        "已删除任务「${current.title}」"
+                    }
+                }
+                _uiState.update {
+                    it.copy(
+                        operation = null,
+                        manageInput = "",
+                        manageError = null,
+                        message = resultMessage
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 保留 operation 供用户直接重试
+                _uiState.update { it.copy(manageError = "操作失败，请重试") }
+            }
+        }
+    }
 
     fun consumeMessage() = _uiState.update { it.copy(message = null) }
 
