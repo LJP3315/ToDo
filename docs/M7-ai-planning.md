@@ -380,14 +380,49 @@ fun AiAssistantScreen(
 ## 10. 阶段总结与存档（完成时填写）
 
 ```
-### M7 阶段总结
-- 完成的功能：F7-1 ~ F7-8
+### M7 阶段总结（2026-12-20 开发与测试完成）
+- 完成的功能：F7-1 ~ F7-7 完成；F7-8 待用户确认后执行
+  1. F7-1 AiModels.kt：PlanItem、PlanSuggestion、PlanItemDto、PlanDto
+  2. F7-2 AiService.kt：抽出私有 requestContent / decodeDto；新增 planTasks(input, now)、buildPlanPrompt(now)、mapPlanDtoToSuggestion、parsePlanTime；parseTask 行为与签名不变
+  3. F7-3 AiViewModel.kt：AiTab 枚举；AiUiState 追加 tab/planInput/isPlanning/suggestion/planError/message；plan()、dismissPlanError()、adoptSuggestion()、ignoreSuggestion()、consumeMessage()、onTabChange()、onPlanInputChange()
+  4. F7-4 AiAssistantScreen.kt：TabRow（创建任务 / 任务规划）；规划输入卡片、加载态、错误卡片（重试）、建议卡片（备注 + 标题/时间段/理由 + 忽略/采纳）、AlertDialog 二次确认、SnackbarHost；函数签名不变
+  5. F7-5 全量回归：模拟器功能测试 + M6/M5/M4/M3 关键链路回归
+  6. F7-6 发布构建检查：`:app:assembleRelease`、`:app:testDebugUnitTest` 通过；无临时代码；仓库无 API Key；local.properties 被 .gitignore 忽略
+  7. F7-7 文档定稿：README、development-plan 进度表、architecture 第 10 节、阶段文档第 10 节
+  8. F7-8 最终 Commit 与 v1.0 标签：待用户确认后执行
 - 新增文件：（无）
-- 修改文件：data/remote/AiModels.kt、data/remote/AiService.kt、ui/ai/AiViewModel.kt、ui/ai/AiAssistantScreen.kt、README.md、docs/development-plan.md、docs/architecture.md（第 10 节）、各阶段文档第 10 节
-- 核心技术知识：（复用请求基础设施、结构化规划 DTO 与纯函数校验、TabRow 多 Tab 状态管理、AlertDialog 二次确认、Snackbar 一次性消息、批量写入与 M4/M5 联动、发布构建检查、全量回归方法）
-- 重要执行流程：规划 Tab 输入 → AiViewModel.plan() → AiService.planTasks → PlanSuggestion → 建议卡片 → 采纳 → AlertDialog 确认 → adoptSuggestion() → 逐条 TaskRepository.addTask（自动分组 + 提醒同步）→ Snackbar"已创建 N 个任务" → 首页 Flow 刷新
-- 已知问题：（如无可填"无"；已知限制：不支持多轮规划/手动微调时间段；已过去时段不强制过滤；采纳中途失败不回滚；release 未开启混淆与签名）
-- Git Commit：feat(M7): add AI task planning and final integration
-- Git Tag：v1.0
-- 项目总结：（核心功能全部完成；AI 为可选增强且不阻塞基础功能；8 个阶段严格按契约推进）
+- 修改文件：data/remote/AiModels.kt、data/remote/AiService.kt、ui/ai/AiViewModel.kt、ui/ai/AiAssistantScreen.kt、README.md、docs/development-plan.md、docs/architecture.md（第 10 节）、docs/M7-ai-planning.md（第 10 节）
+- 核心技术知识：
+  · 复用请求基础设施：requestContent 统一配置校验、请求构建、HTTP 状态映射、网络/超时/取消异常处理与第一个 { 到最后一个 } 截取；decodeDto 统一 JSON 解析失败提示
+  · 结构化规划 DTO 与纯函数校验：标题非空、时间可解析、endAt > startAt、按 startAt 排序、空 items 用 note 说明原因
+  · TabRow 多 Tab 状态管理：同一 AiUiState 内两套独立输入/结果/错误状态，切换 Tab 互不清空
+  · AlertDialog 二次确认：采纳前明确告知创建数量、字段映射与"不会修改任何已有任务"；点弹窗外/返回不创建
+  · Snackbar 一次性消息：message + consumeMessage + LaunchedEffect(message)，避免重复弹出
+  · 批量写入与 M4/M5 联动：逐条 repository.addTask，自动触发首页分组与提醒同步；中途失败不回滚
+  · 发布构建检查：assembleRelease 验证打包（未签名、未开启 R8）；debug/release 的 BuildConfig 配置均来自 local.properties
+- 重要执行流程：规划 Tab 输入 → AiViewModel.plan() → AiService.planTasks → OkHttp POST /chat/completions（temperature 0.3）→ extractJsonObject → PlanDto → mapPlanDtoToSuggestion → PlanSuggestion → 建议卡片 → 采纳 → AlertDialog 确认 → adoptSuggestion() → 逐条 TaskRepository.addTask（其他/中/待开始/dueAt=endAt/remindAt=startAt/description=reason）→ M4 分组 + M5 提醒同步 → Snackbar"已创建 N 个任务" → 首页 Flow 刷新
+- 测试结果：
+  · 单元测试：`:app:testDebugUnitTest` 通过（TimeUtilsTest、AiResponseParserTest 等现有测试全部通过；未新增测试文件，遵守"涉及文件"与"新增文件：（无）"约束）
+  · 构建：`:app:assembleDebug`、`:app:assembleRelease` 均 BUILD SUCCESSFUL（唯一提示为 TabRow 已废弃，按文档要求保留 TabRow）
+  · 模拟器（Pixel_6，Android 14）功能测试：
+    - 正常流程：双 Tab 展示且默认"创建任务"；规划 Tab 输入（模拟器 adb 输入限制，使用英文等价描述）→ 加载态"AI 正在规划…" → 建议卡片显示备注、标题、时间段、理由与忽略/采纳；实时返回 2 条建议，耗时正常
+    - 采纳流程：点"采纳"弹出确认弹窗，正文为"将创建 2 个新任务：截止时间为各时段结束时间，提醒时间为各时段开始时间，分类为“其他”，优先级为“中”。不会修改任何已有任务。"；点"取消"弹窗关闭、建议保留、不建任务；再点"采纳"→"确认创建"→ Snackbar"已创建 2 个任务"，建议卡片与输入清空，输入框恢复占位文字
+    - 落库核对（adb pull todo.db 查询）：新增 2 条任务，description=理由、category=其他、priority=MEDIUM、status=TODO、dueAt=时段结束、remindAt=时段开始，已有任务数量与字段不变
+    - 提醒联动（dumpsys alarm）：为新增任务的开始时间（13:30、14:45 等）注册了 ReminderReceiver 闹钟，精确闹钟生效
+    - 首页分组：今日时段任务进入"今日待办"，显示"其他 · 中 · 待开始 · 截止：今天 HH:mm"；重启应用/模拟器后任务与分组保留
+    - 忽略流程：点"忽略"后建议卡片与输入清空，数据库任务数不变（8 → 8）
+    - 异常流程：空输入时"生成规划"按钮禁用；飞行模式点"生成规划"→ 约 60s 后显示错误卡片"网络连接失败，请检查网络后重试"与"重试"按钮，不崩溃；恢复网络后点"重试"成功显示建议卡片；规划中按钮禁用为"AI 正在规划…"
+    - 状态保持：切换创建任务/任务规划 Tab 后输入与解析结果/规划状态均保留；旋转屏幕回到竖屏后创建任务输入与解析结果保留（状态在 ViewModel）
+    - M6 回归：创建任务 Tab 解析流程正常（显示"解析结果（请确认后保存）"、歧义提示与可编辑草稿卡片），重构 requestContent / decodeDto 后 parseTask 行为不变；现有 14 个解析单测全部通过
+    - 未逐项复测说明：M1~M5 的完整清单沿用各阶段验收记录，本轮回归覆盖首页分组/筛选渲染、持久化、提醒注册与 M6 解析关键链路
+- 已知问题与限制：
+  · 不支持多轮规划/对建议手动微调时间段（忽略后重新描述即可）
+  · 模型若未遵守提示返回早于当前时间的时段，不强制过滤，用户可忽略（已知限制）
+  · 采纳逐条 addTask，中途失败不回滚已创建任务，只提示"创建任务失败，请重试"；严格原子性需数据库事务，超出本阶段范围
+  · 空 items 时仅显示 note 说明且无"采纳"按钮，可点"忽略"
+  · release 构建未配置签名、未开启 R8（未签名 APK 仅验证编译打包，不可直接安装）
+  · AI 可用性依赖网络与 local.properties 配置；离线时请求最长等待约 60s 才出现错误卡片
+- Git Commit：feat(M7): add AI task planning and final integration（待用户确认后执行）
+- Git Tag：v1.0（待用户确认后执行；现有 m0~m6 标签，无 m7）
+- 项目总结：M0~M7 核心功能全部完成——基础任务管理（增删改查、分类、三状态、逾期、筛选、Room 持久化）、本地定时提醒（权限降级、重启恢复）与可选 AI 增强（自然语言解析创建、任务规划采纳/忽略）；AI 不可用时不阻塞基础功能；8 个阶段按"冻结契约 + 文件所有权 + 中文错误 + 用户确认"推进，debug/release 构建与现有单测均通过，文档定稿完成，待最终提交与 v1.0 标签。
 ```

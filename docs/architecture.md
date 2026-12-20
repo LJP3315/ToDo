@@ -394,8 +394,8 @@ class ReminderScheduler(private val context: Context) {
 | lifecycle-* | 2.9.0 | 2.9.0 | M1 已使用 |
 | KSP | 2.2.10-2.0.2 | 2.3.15 | M3：基线在 AGP 9.5.3 内置 Kotlin 下报 `kotlin.sourceSets DSL` 错误，改用兼容版本 |
 | Room | 2.7.2 | 2.7.2 | M3 验证解析正常 |
-| OkHttp | 4.12.0 |  |  |
-| kotlinx-serialization-json | 1.8.1 |  |  |
+| OkHttp | 4.12.0 | 4.12.0 | M6 引入，M7 复用请求基础设施并验证 |
+| kotlinx-serialization-json | 1.8.1 | 1.8.1 | M6 引入，M7 新增规划 DTO 编解码并验证 |
 
 ---
 

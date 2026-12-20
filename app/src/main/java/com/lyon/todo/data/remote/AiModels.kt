@@ -19,6 +19,20 @@ data class ParsedTaskDraft(
 
 class AiException(message: String) : Exception(message)
 
+/** AI 规划出的一条时间安排建议 */
+data class PlanItem(
+    val title: String,
+    val startAt: LocalDateTime,
+    val endAt: LocalDateTime,
+    val reason: String = ""
+)
+
+/** AI 规划结果：items 可能为空（此时 note 说明原因） */
+data class PlanSuggestion(
+    val items: List<PlanItem> = emptyList(),
+    val note: String = ""
+)
+
 // 内部 DTO（internal，M7 复用）
 @Serializable
 internal data class ChatMessage(val role: String, val content: String)
@@ -46,4 +60,18 @@ internal data class ParsedTaskDto(
     val remindAt: String? = null,
     val needsConfirmation: Boolean = false,
     val clarification: String? = null
+)
+
+@Serializable
+internal data class PlanItemDto(
+    val title: String? = null,
+    val startAt: String? = null,
+    val endAt: String? = null,
+    val reason: String? = null
+)
+
+@Serializable
+internal data class PlanDto(
+    val items: List<PlanItemDto> = emptyList(),
+    val note: String? = null
 )

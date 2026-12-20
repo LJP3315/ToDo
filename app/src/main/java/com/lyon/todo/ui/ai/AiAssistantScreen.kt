@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,24 +21,37 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lyon.todo.data.remote.ParsedTaskDraft
+import com.lyon.todo.data.remote.PlanItem
+import com.lyon.todo.data.remote.PlanSuggestion
 import com.lyon.todo.model.Priority
 import com.lyon.todo.ui.components.CategorySelector
 import com.lyon.todo.ui.components.DateTimeField
 import com.lyon.todo.ui.components.PrioritySelector
+import com.lyon.todo.util.TimeUtils
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,9 +63,17 @@ fun AiAssistantScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.saved) {
         if (uiState.saved) onBack()
+    }
+
+    LaunchedEffect(uiState.message) {
+        uiState.message?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.consumeMessage()
+        }
     }
 
     Scaffold(
@@ -65,50 +87,302 @@ fun AiAssistantScreen(
                     }
                 }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (!uiState.isConfigured) {
-                UnconfiguredCard(onManualCreate = onManualCreate)
+                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                    UnconfiguredCard(onManualCreate = onManualCreate)
+                }
             }
-            InputCard(
-                input = uiState.input,
-                isLoading = uiState.isLoading,
-                onInputChange = viewModel::onInputChange,
-                onParse = viewModel::parse
-            )
-            uiState.error?.let { error ->
-                ErrorCard(
-                    message = error,
-                    onManualCreate = onManualCreate,
-                    onRetry = viewModel::parse
-                )
+            TabRow(selectedTabIndex = uiState.tab.ordinal) {
+                AiTab.entries.forEach { tab ->
+                    Tab(
+                        selected = uiState.tab == tab,
+                        onClick = { viewModel.onTabChange(tab) },
+                        text = { Text(tab.label) }
+                    )
+                }
             }
-            uiState.draft?.let { draft ->
-                DraftCard(
-                    draft = draft,
+            when (uiState.tab) {
+                AiTab.CREATE -> CreateTaskTab(
+                    uiState = uiState,
                     categories = categories,
-                    onTitleChange = viewModel::onDraftTitleChange,
-                    onDescriptionChange = viewModel::onDraftDescriptionChange,
-                    onCategoryChange = viewModel::onDraftCategoryChange,
-                    onPriorityChange = viewModel::onDraftPriorityChange,
-                    onDueAtChange = viewModel::onDraftDueAtChange,
-                    onRemindAtChange = viewModel::onDraftRemindAtChange,
-                    onCreateCategory = viewModel::onCreateDraftCategory,
-                    onDismiss = viewModel::dismissDraft,
-                    onSave = viewModel::saveDraft
+                    viewModel = viewModel,
+                    onManualCreate = onManualCreate
+                )
+
+                AiTab.PLAN -> PlanTab(
+                    planInput = uiState.planInput,
+                    isPlanning = uiState.isPlanning,
+                    suggestion = uiState.suggestion,
+                    planError = uiState.planError,
+                    onPlanInputChange = viewModel::onPlanInputChange,
+                    onPlan = viewModel::plan,
+                    onAdopt = viewModel::adoptSuggestion,
+                    onIgnore = viewModel::ignoreSuggestion
                 )
             }
         }
     }
 }
+
+@Composable
+private fun CreateTaskTab(
+    uiState: AiUiState,
+    categories: List<String>,
+    viewModel: AiViewModel,
+    onManualCreate: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        InputCard(
+            input = uiState.input,
+            isLoading = uiState.isLoading,
+            onInputChange = viewModel::onInputChange,
+            onParse = viewModel::parse
+        )
+        uiState.error?.let { error ->
+            ErrorCard(
+                message = error,
+                onManualCreate = onManualCreate,
+                onRetry = viewModel::parse
+            )
+        }
+        uiState.draft?.let { draft ->
+            DraftCard(
+                draft = draft,
+                categories = categories,
+                onTitleChange = viewModel::onDraftTitleChange,
+                onDescriptionChange = viewModel::onDraftDescriptionChange,
+                onCategoryChange = viewModel::onDraftCategoryChange,
+                onPriorityChange = viewModel::onDraftPriorityChange,
+                onDueAtChange = viewModel::onDraftDueAtChange,
+                onRemindAtChange = viewModel::onDraftRemindAtChange,
+                onCreateCategory = viewModel::onCreateDraftCategory,
+                onDismiss = viewModel::dismissDraft,
+                onSave = viewModel::saveDraft
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlanTab(
+    planInput: String,
+    isPlanning: Boolean,
+    suggestion: PlanSuggestion?,
+    planError: String?,
+    onPlanInputChange: (String) -> Unit,
+    onPlan: () -> Unit,
+    onAdopt: () -> Unit,
+    onIgnore: () -> Unit
+) {
+    var showAdoptDialog by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        PlanInputCard(
+            planInput = planInput,
+            isPlanning = isPlanning,
+            onPlanInputChange = onPlanInputChange,
+            onPlan = onPlan
+        )
+        planError?.let { error ->
+            PlanErrorCard(message = error, onRetry = onPlan)
+        }
+        suggestion?.let { current ->
+            PlanSuggestionCard(
+                suggestion = current,
+                onIgnore = {
+                    showAdoptDialog = false
+                    onIgnore()
+                },
+                onAdopt = { showAdoptDialog = true }
+            )
+        }
+    }
+
+    if (showAdoptDialog && suggestion != null && suggestion.items.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { showAdoptDialog = false },
+            title = { Text("采纳规划建议") },
+            text = {
+                Text(
+                    "将创建 ${suggestion.items.size} 个新任务：截止时间为各时段结束时间，" +
+                        "提醒时间为各时段开始时间，分类为“其他”，优先级为“中”。不会修改任何已有任务。"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showAdoptDialog = false
+                        onAdopt()
+                    }
+                ) {
+                    Text("确认创建")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAdoptDialog = false }) {
+                    Text("取消")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PlanInputCard(
+    planInput: String,
+    isPlanning: Boolean,
+    onPlanInputChange: (String) -> Unit,
+    onPlan: () -> Unit
+) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedTextField(
+                value = planInput,
+                onValueChange = onPlanInputChange,
+                label = { Text("描述你要安排的任务") },
+                placeholder = {
+                    Text("我今天有英语作业、Java 实验和编译原理复习，帮我安排一下时间。")
+                },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (isPlanning) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    Text("AI 正在规划…", style = MaterialTheme.typography.bodyMedium)
+                }
+            } else {
+                Button(
+                    onClick = onPlan,
+                    enabled = planInput.isNotBlank() && !isPlanning,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("生成规划")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanErrorCard(message: String, onRetry: () -> Unit) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            TextButton(onClick = onRetry) {
+                Text("重试")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanSuggestionCard(
+    suggestion: PlanSuggestion,
+    onIgnore: () -> Unit,
+    onAdopt: () -> Unit
+) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "规划建议（请确认后采纳）",
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (suggestion.note.isNotBlank()) {
+                Text(
+                    text = suggestion.note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            suggestion.items.forEach { item ->
+                PlanItemRow(item)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onIgnore) {
+                    Text("忽略")
+                }
+                if (suggestion.items.isNotEmpty()) {
+                    Button(onClick = onAdopt) {
+                        Text("采纳")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanItemRow(item: PlanItem) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = formatTimeRange(item.startAt, item.endAt),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+        if (item.reason.isNotBlank()) {
+            Text(
+                text = item.reason,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+private val TIME_ONLY_FORMATTER = DateTimeFormatter.ofPattern("HH:mm")
+
+private fun formatTimeRange(startAt: LocalDateTime, endAt: LocalDateTime): String =
+    if (startAt.toLocalDate() == endAt.toLocalDate()) {
+        "${startAt.format(TIME_ONLY_FORMATTER)} – ${endAt.format(TIME_ONLY_FORMATTER)}"
+    } else {
+        "${TimeUtils.formatFull(startAt)} – ${TimeUtils.formatFull(endAt)}"
+    }
 
 @Composable
 private fun UnconfiguredCard(onManualCreate: () -> Unit) {
