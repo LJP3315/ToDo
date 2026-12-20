@@ -14,4 +14,7 @@ interface CategoryDao {
     /** 主键冲突时静默忽略，重复添加同名分类不会报错也不会产生重复行 */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(category: CategoryEntity)
+
+    @Query("DELETE FROM custom_categories WHERE name = :name")
+    suspend fun deleteByName(name: String)
 }

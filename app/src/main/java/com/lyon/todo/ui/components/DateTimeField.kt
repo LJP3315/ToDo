@@ -1,5 +1,6 @@
 package com.lyon.todo.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -108,13 +110,40 @@ fun DateTimeField(
             initialMinute = initialTime.minute,
             is24Hour = true
         )
+        // 默认用数字输入（TimeInput），需要时再切回表盘（TimePicker）
+        var useDial by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = {
                 showTimePicker = false
                 pickedDate = null
             },
             title = { Text("选择时间") },
-            text = { TimePicker(state = timePickerState) },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    pickedDate?.let { date ->
+                        Text(
+                            text = "${date.year}年${date.monthValue}月${date.dayOfMonth}日",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (useDial) {
+                        TimePicker(state = timePickerState)
+                    } else {
+                        TimeInput(
+                            state = timePickerState,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    TextButton(onClick = { useDial = !useDial }) {
+                        Text(if (useDial) "改用数字输入" else "改用表盘")
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     val date = pickedDate

@@ -28,4 +28,8 @@ interface TaskDao {
 
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    /** 删除自定义分类时将受影响任务批量改到默认分类，避免出现无主分类 */
+    @Query("UPDATE tasks SET category = :newCategory WHERE category = :oldCategory")
+    suspend fun reassignCategory(oldCategory: String, newCategory: String)
 }

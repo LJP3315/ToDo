@@ -67,6 +67,14 @@ class TaskRepository(
         categoryDao.insert(CategoryEntity(trimmed))
     }
 
+    /** 只允许删除自定义分类；该分类下的任务先归入默认分类，再删除分类本身 */
+    suspend fun deleteCustomCategory(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || Category.isPreset(trimmed)) return
+        taskDao.reassignCategory(trimmed, Category.DEFAULT)
+        categoryDao.deleteByName(trimmed)
+    }
+
     /** 应用启动/开机时调用：闹钟不持久，系统重启或强停后必须重排 */
     suspend fun rescheduleAllReminders() {
         val now = LocalDateTime.now()
