@@ -15,8 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.lyon.todo.model.Category
+import com.lyon.todo.ui.theme.AppSpacing
 import com.lyon.todo.ui.theme.ToDoTheme
 
 private const val MAX_CATEGORY_LENGTH = 10
@@ -34,7 +34,8 @@ fun CategorySelector(
 
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.group)
     ) {
         categories.forEach { category ->
             FilterChip(
@@ -46,7 +47,7 @@ fun CategorySelector(
         FilterChip(
             selected = false,
             onClick = { showDialog = true },
-            label = { Text("+ 新建分类") }
+            label = { Text("+ 新建") }
         )
     }
 

@@ -7,8 +7,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.lyon.todo.model.Priority
+import com.lyon.todo.ui.theme.AppSpacing
 import com.lyon.todo.ui.theme.ToDoTheme
 
 @Composable
@@ -19,7 +19,7 @@ fun PrioritySelector(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)
     ) {
         Priority.entries.forEach { priority ->
             FilterChip(

@@ -1,31 +1,44 @@
 package com.lyon.todo.ui.ai
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,20 +48,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lyon.todo.R
 import com.lyon.todo.data.remote.ManageAction
-import com.lyon.todo.data.remote.ParsedTaskDraft
 import com.lyon.todo.data.remote.PlanItem
 import com.lyon.todo.data.remote.PlanSuggestion
 import com.lyon.todo.data.remote.TaskOperation
-import com.lyon.todo.model.Priority
 import com.lyon.todo.model.Task
-import com.lyon.todo.ui.components.CategorySelector
-import com.lyon.todo.ui.components.DateTimeField
-import com.lyon.todo.ui.components.PrioritySelector
+import com.lyon.todo.ui.theme.AppSizes
+import com.lyon.todo.ui.theme.AppSpacing
 import com.lyon.todo.util.TimeUtils
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -57,19 +70,16 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun AiAssistantScreen(
     onManualCreate: () -> Unit,
-    onSaved: () -> Unit,
+    onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AiViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val categories by viewModel.categories.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(uiState.saved) {
-        if (uiState.saved) {
-            viewModel.consumeSaved()
-            onSaved()
-        }
+    // 解析成功（draft 非空）后打开全屏确认页；确认页负责保存与消费结果
+    LaunchedEffect(uiState.draft) {
+        if (uiState.draft != null) onConfirm()
     }
 
     LaunchedEffect(uiState.message) {
@@ -81,8 +91,20 @@ fun AiAssistantScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(title = { Text("AI 助手") })
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "AI 助手",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                )
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
@@ -90,13 +112,26 @@ fun AiAssistantScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                // innerPadding 已含底部安全区，先消费掉，避免与 imePadding 叠加双倍底部留白
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
         ) {
             if (!uiState.isConfigured) {
-                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                Column(
+                    modifier = Modifier.padding(
+                        start = AppSpacing.pageHorizontal,
+                        end = AppSpacing.pageHorizontal,
+                        top = AppSpacing.pageHorizontal
+                    )
+                ) {
                     UnconfiguredCard(onManualCreate = onManualCreate)
                 }
             }
-            TabRow(selectedTabIndex = uiState.tab.ordinal) {
+            PrimaryTabRow(
+                selectedTabIndex = uiState.tab.ordinal,
+                containerColor = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.primary
+            ) {
                 AiTab.entries.forEach { tab ->
                     Tab(
                         selected = uiState.tab == tab,
@@ -108,7 +143,6 @@ fun AiAssistantScreen(
             when (uiState.tab) {
                 AiTab.CREATE -> CreateTaskTab(
                     uiState = uiState,
-                    categories = categories,
                     viewModel = viewModel,
                     onManualCreate = onManualCreate
                 )
@@ -140,7 +174,6 @@ fun AiAssistantScreen(
 @Composable
 private fun CreateTaskTab(
     uiState: AiUiState,
-    categories: List<String>,
     viewModel: AiViewModel,
     onManualCreate: () -> Unit
 ) {
@@ -148,37 +181,32 @@ private fun CreateTaskTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(AppSpacing.pageHorizontal)
     ) {
-        InputCard(
-            input = uiState.input,
+        InputSurface(
+            value = uiState.input,
+            onValueChange = viewModel::onInputChange,
+            placeholder = "明天下午三点完成 Java 实验报告，优先级高，提前半小时提醒我。",
+            actionLabel = "解析",
+            loadingText = "AI 正在解析…",
             isLoading = uiState.isLoading,
-            onInputChange = viewModel::onInputChange,
-            onParse = viewModel::parse
+            onAction = viewModel::parse
         )
         uiState.error?.let { error ->
-            ErrorCard(
+            Spacer(modifier = Modifier.height(AppSpacing.pageHorizontal))
+            AiErrorCard(
                 message = error,
-                onManualCreate = onManualCreate,
-                onRetry = viewModel::parse
+                actions = listOf(
+                    "手动创建任务" to onManualCreate,
+                    "重试" to viewModel::parse
+                )
             )
         }
-        uiState.draft?.let { draft ->
-            DraftCard(
-                draft = draft,
-                categories = categories,
-                onTitleChange = viewModel::onDraftTitleChange,
-                onDescriptionChange = viewModel::onDraftDescriptionChange,
-                onCategoryChange = viewModel::onDraftCategoryChange,
-                onPriorityChange = viewModel::onDraftPriorityChange,
-                onDueAtChange = viewModel::onDraftDueAtChange,
-                onRemindAtChange = viewModel::onDraftRemindAtChange,
-                onCreateCategory = viewModel::onCreateDraftCategory,
-                onDismiss = viewModel::dismissDraft,
-                onSave = viewModel::saveDraft
-            )
-        }
+        Spacer(modifier = Modifier.height(AppSpacing.section))
+        ExampleSection(
+            phrases = CREATE_EXAMPLES,
+            onPhraseClick = viewModel::onInputChange
+        )
     }
 }
 
@@ -195,101 +223,68 @@ private fun ManageTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(AppSpacing.pageHorizontal)
     ) {
-        ManageInputCard(
-            manageInput = uiState.manageInput,
-            isManaging = uiState.isManaging,
-            onManageInputChange = onManageInputChange,
-            onManage = onManage
+        InputSurface(
+            value = uiState.manageInput,
+            onValueChange = onManageInputChange,
+            placeholder = "把明天的 Java 实验改到后天下午三点，或删除英语作业，或把复习标记为完成。",
+            actionLabel = "执行",
+            loadingText = "AI 正在处理…",
+            isLoading = uiState.isManaging,
+            onAction = onManage
         )
         uiState.manageError?.let { error ->
-            ManageErrorCard(
+            Spacer(modifier = Modifier.height(AppSpacing.pageHorizontal))
+            AiErrorCard(
                 message = error,
-                onRetry = onManage,
-                onDismiss = onDismissManageError
+                actions = listOf(
+                    "重试" to onManage,
+                    "关闭" to onDismissManageError
+                )
             )
         }
-        uiState.operation?.let { operation ->
+        Spacer(modifier = Modifier.height(AppSpacing.section))
+        val operation = uiState.operation
+        if (operation != null) {
             OperationCard(
                 operation = operation,
                 onDismiss = onDismissOperation,
                 onConfirm = onConfirmOperation
             )
+        } else {
+            ExampleSection(
+                phrases = MANAGE_EXAMPLES,
+                onPhraseClick = onManageInputChange
+            )
         }
     }
 }
 
+/**
+ * AI 各标签页通用的错误卡片：错误文案 + 一排文字操作按钮。
+ * 圆角、边框、背景沿用 OutlinedCard 默认值，与 TaskTimeCard 保持一致。
+ */
 @Composable
-private fun ManageInputCard(
-    manageInput: String,
-    isManaging: Boolean,
-    onManageInputChange: (String) -> Unit,
-    onManage: () -> Unit
-) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "AI 管理已有任务",
-                style = MaterialTheme.typography.titleMedium
-            )
-            OutlinedTextField(
-                value = manageInput,
-                onValueChange = onManageInputChange,
-                label = { Text("描述要对任务做什么") },
-                placeholder = {
-                    Text("把明天的 Java 实验改到后天下午三点，或删除英语作业，或把复习标记为完成。")
-                },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (isManaging) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    Text("AI 正在处理…", style = MaterialTheme.typography.bodyMedium)
-                }
-            } else {
-                Button(
-                    onClick = onManage,
-                    enabled = manageInput.isNotBlank() && !isManaging,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("执行")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ManageErrorCard(
+private fun AiErrorCard(
     message: String,
-    onRetry: () -> Unit,
-    onDismiss: () -> Unit
+    actions: List<Pair<String, () -> Unit>>
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(AppSpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.tight)
         ) {
             Text(
                 text = message,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onRetry) {
-                    Text("重试")
-                }
-                TextButton(onClick = onDismiss) {
-                    Text("关闭")
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                actions.forEach { (label, onClick) ->
+                    TextButton(onClick = onClick) {
+                        Text(label)
+                    }
                 }
             }
         }
@@ -304,8 +299,8 @@ private fun OperationCard(
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(AppSpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.itemPadding)
         ) {
             Text(
                 text = "待确认操作（确认后才会修改任务）",
@@ -420,19 +415,27 @@ private fun PlanTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(AppSpacing.pageHorizontal)
     ) {
-        PlanInputCard(
-            planInput = planInput,
-            isPlanning = isPlanning,
-            onPlanInputChange = onPlanInputChange,
-            onPlan = onPlan
+        InputSurface(
+            value = planInput,
+            onValueChange = onPlanInputChange,
+            placeholder = "我今天有英语作业、Java 实验和编译原理复习，帮我安排一下时间。",
+            actionLabel = "生成规划",
+            loadingText = "AI 正在规划…",
+            isLoading = isPlanning,
+            onAction = onPlan
         )
         planError?.let { error ->
-            PlanErrorCard(message = error, onRetry = onPlan)
+            Spacer(modifier = Modifier.height(AppSpacing.pageHorizontal))
+            AiErrorCard(
+                message = error,
+                actions = listOf("重试" to onPlan)
+            )
         }
-        suggestion?.let { current ->
+        Spacer(modifier = Modifier.height(AppSpacing.section))
+        val current = suggestion
+        if (current != null) {
             PlanSuggestionCard(
                 suggestion = current,
                 onIgnore = {
@@ -440,6 +443,11 @@ private fun PlanTab(
                     onIgnore()
                 },
                 onAdopt = { showAdoptDialog = true }
+            )
+        } else {
+            ExampleSection(
+                phrases = PLAN_EXAMPLES,
+                onPhraseClick = onPlanInputChange
             )
         }
     }
@@ -474,68 +482,6 @@ private fun PlanTab(
 }
 
 @Composable
-private fun PlanInputCard(
-    planInput: String,
-    isPlanning: Boolean,
-    onPlanInputChange: (String) -> Unit,
-    onPlan: () -> Unit
-) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedTextField(
-                value = planInput,
-                onValueChange = onPlanInputChange,
-                label = { Text("描述你要安排的任务") },
-                placeholder = {
-                    Text("我今天有英语作业、Java 实验和编译原理复习，帮我安排一下时间。")
-                },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (isPlanning) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    Text("AI 正在规划…", style = MaterialTheme.typography.bodyMedium)
-                }
-            } else {
-                Button(
-                    onClick = onPlan,
-                    enabled = planInput.isNotBlank() && !isPlanning,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("生成规划")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlanErrorCard(message: String, onRetry: () -> Unit) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            TextButton(onClick = onRetry) {
-                Text("重试")
-            }
-        }
-    }
-}
-
-@Composable
 private fun PlanSuggestionCard(
     suggestion: PlanSuggestion,
     onIgnore: () -> Unit,
@@ -543,8 +489,8 @@ private fun PlanSuggestionCard(
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(AppSpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.itemPadding)
         ) {
             Text(
                 text = "规划建议（请确认后采纳）",
@@ -580,7 +526,7 @@ private fun PlanSuggestionCard(
 
 @Composable
 private fun PlanItemRow(item: PlanItem) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.micro)) {
         Text(
             text = item.title,
             style = MaterialTheme.typography.bodyLarge,
@@ -614,8 +560,8 @@ private fun formatTimeRange(startAt: LocalDateTime, endAt: LocalDateTime): Strin
 private fun UnconfiguredCard(onManualCreate: () -> Unit) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(AppSpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.itemPadding)
         ) {
             Text(
                 text = "AI 服务未配置：请在 local.properties 中填写 AI_BASE_URL、AI_API_KEY、AI_MODEL 后重新构建。你仍然可以手动创建任务。",
@@ -628,167 +574,174 @@ private fun UnconfiguredCard(onManualCreate: () -> Unit) {
     }
 }
 
+/**
+ * 输入区：16dp 圆角、白色背景、1dp 浅色边框的 Surface，
+ * 内部是无边框 TextField + 右下角「解析」小按钮（输入为空时禁用）。
+ */
 @Composable
-private fun InputCard(
-    input: String,
+private fun InputSurface(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    actionLabel: String,
+    loadingText: String,
     isLoading: Boolean,
-    onInputChange: (String) -> Unit,
-    onParse: () -> Unit
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(AppSizes.borderWidth, MaterialTheme.colorScheme.outlineVariant)
+    ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.pageHorizontal)
         ) {
-            OutlinedTextField(
-                value = input,
-                onValueChange = onInputChange,
-                label = { Text("用自然语言描述任务") },
+            TextField(
+                value = value,
+                onValueChange = onValueChange,
                 placeholder = {
-                    Text("明天下午三点完成 Java 实验报告，优先级高，提前半小时提醒我。")
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 },
                 minLines = 3,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (isLoading) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    Text("AI 正在解析…", style = MaterialTheme.typography.bodyMedium)
-                }
-            } else {
-                Button(
-                    onClick = onParse,
-                    enabled = input.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("解析")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ErrorCard(
-    message: String,
-    onManualCreate: () -> Unit,
-    onRetry: () -> Unit
-) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onManualCreate) {
-                    Text("手动创建任务")
-                }
-                TextButton(onClick = onRetry) {
-                    Text("重试")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DraftCard(
-    draft: ParsedTaskDraft,
-    categories: List<String>,
-    onTitleChange: (String) -> Unit,
-    onDescriptionChange: (String) -> Unit,
-    onCategoryChange: (String) -> Unit,
-    onPriorityChange: (Priority) -> Unit,
-    onDueAtChange: (LocalDateTime?) -> Unit,
-    onRemindAtChange: (LocalDateTime?) -> Unit,
-    onCreateCategory: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onSave: () -> Unit
-) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "解析结果（请确认后保存）",
-                style = MaterialTheme.typography.titleMedium
-            )
-            if (draft.needsConfirmation) {
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "需要确认：${draft.clarification}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            }
-            OutlinedTextField(
-                value = draft.title,
-                onValueChange = onTitleChange,
-                label = { Text("任务标题") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = draft.description,
-                onValueChange = onDescriptionChange,
-                label = { Text("描述") },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "分类",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.bodyLarge,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent
                 )
-                CategorySelector(
-                    categories = categories,
-                    selected = draft.category,
-                    onSelect = onCategoryChange,
-                    onCreateCategory = onCreateCategory
-                )
-            }
-            PrioritySelector(
-                selected = draft.priority,
-                onSelect = onPriorityChange
-            )
-            DateTimeField(
-                label = "截止时间",
-                value = draft.dueAt,
-                onChange = onDueAtChange
-            )
-            DateTimeField(
-                label = "提醒时间",
-                value = draft.remindAt,
-                onChange = onRemindAtChange
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = onDismiss) {
-                    Text("放弃")
-                }
-                Button(onClick = onSave) {
-                    Text("确认保存")
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(AppSizes.progressSize),
+                        strokeWidth = AppSizes.progressStroke
+                    )
+                    Spacer(modifier = Modifier.width(AppSpacing.group))
+                    Text(
+                        text = loadingText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    FilledTonalButton(
+                        onClick = onAction,
+                        enabled = value.isNotBlank(),
+                        contentPadding = PaddingValues(
+                            horizontal = AppSpacing.pageHorizontal,
+                            vertical = AppSpacing.group
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowUp,
+                            contentDescription = null,
+                            modifier = Modifier.size(AppSizes.iconSmall)
+                        )
+                        Spacer(modifier = Modifier.width(AppSpacing.tight))
+                        Text(
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/** 示例短语：点击后只填入上方输入框，不自动解析 */
+@Composable
+private fun ExampleSection(
+    phrases: List<String>,
+    onPhraseClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "试试这些示例",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(AppSpacing.group))
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+            phrases.forEach { phrase ->
+                ExampleItem(
+                    phrase = phrase,
+                    onClick = { onPhraseClick(phrase) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExampleItem(
+    phrase: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.itemPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_auto_awesome),
+                contentDescription = null,
+                modifier = Modifier.size(AppSizes.iconSmall),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = phrase,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+private val CREATE_EXAMPLES = listOf(
+    "明天下午三点完成 Java 实验报告，优先级高，提前半小时提醒我",
+    "后天上午十点前提交编译原理作业，分类学习",
+    "今晚八点背英语单词，优先级低"
+)
+
+private val PLAN_EXAMPLES = listOf(
+    "我今天有英语作业、Java 实验和编译原理复习，帮我安排一下时间",
+    "这周末要写实验报告和复习高数，帮我规划到周六和周日",
+    "下周有英语作业、Java 实验和实验报告三个截止任务，帮我安排时间"
+)
+
+private val MANAGE_EXAMPLES = listOf(
+    "把明天的 Java 实验改到后天下午三点",
+    "删除英语作业",
+    "把复习标记为完成"
+)
+

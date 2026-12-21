@@ -15,7 +15,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lyon.todo.ui.ai.AiAssistantScreen
+import com.lyon.todo.ui.ai.AiConfirmScreen
+import com.lyon.todo.ui.ai.AiViewModel
 import com.lyon.todo.ui.detail.TaskDetailScreen
 import com.lyon.todo.ui.editor.TaskEditorScreen
 import com.lyon.todo.ui.home.HomeScreen
@@ -27,6 +30,7 @@ object Routes {
     const val DETAIL = "detail/{taskId}"
     fun detail(taskId: Long) = "detail/$taskId"
     const val AI = "ai"
+    const val CONFIRM = "confirm"
 }
 
 @Composable
@@ -55,6 +59,9 @@ fun AppNavHost(
         }
     }
 
+    // 作用域为 Activity，AI 页与确认页共用同一实例：输入内容与草稿跨页面保留
+    val aiViewModel: AiViewModel = viewModel()
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         // 内层页面自带 TopAppBar 处理状态栏 inset，这里关闭默认 inset 避免顶部双倍留白
@@ -64,7 +71,6 @@ fun AppNavHost(
                 MainBottomBar(
                     currentRoute = currentRoute,
                     onHomeClick = { navigateToTab(Routes.HOME) },
-                    onAddClick = { navController.navigate(Routes.editor()) },
                     onAiClick = { navigateToTab(Routes.AI) }
                 )
             }
@@ -77,13 +83,24 @@ fun AppNavHost(
         ) {
             composable(Routes.HOME) {
                 HomeScreen(
-                    onTaskClick = { taskId -> navController.navigate(Routes.detail(taskId)) }
+                    onTaskClick = { taskId -> navController.navigate(Routes.detail(taskId)) },
+                    onAddTask = { navController.navigate(Routes.editor()) }
                 )
             }
             composable(Routes.AI) {
                 AiAssistantScreen(
                     onManualCreate = { navController.navigate(Routes.editor()) },
-                    onSaved = { navigateToTab(Routes.HOME) }
+                    onConfirm = {
+                        navController.navigate(Routes.CONFIRM) { launchSingleTop = true }
+                    },
+                    viewModel = aiViewModel
+                )
+            }
+            composable(Routes.CONFIRM) {
+                AiConfirmScreen(
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navigateToTab(Routes.HOME) },
+                    viewModel = aiViewModel
                 )
             }
             composable(

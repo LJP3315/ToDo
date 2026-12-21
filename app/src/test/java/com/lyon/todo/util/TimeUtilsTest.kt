@@ -24,6 +24,16 @@ class TimeUtilsTest {
     }
 
     @Test
+    fun formatDateTime_dayAfterTomorrow_returnsDayAfterTomorrowTime() {
+        assertEquals("后天 12:00", TimeUtils.formatDateTime(LocalDateTime.of(2026, 12, 21, 12, 0), now))
+    }
+
+    @Test
+    fun formatDateTime_threeDaysLater_returnsFullDate() {
+        assertEquals("2026-12-22 12:00", TimeUtils.formatDateTime(LocalDateTime.of(2026, 12, 22, 12, 0), now))
+    }
+
+    @Test
     fun formatDateTime_yesterday_returnsFullDate() {
         assertEquals("2026-12-18 18:00", TimeUtils.formatDateTime(LocalDateTime.of(2026, 12, 18, 18, 0), now))
     }
