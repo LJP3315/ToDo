@@ -19,7 +19,10 @@ build-tmp/
 *.png
 *.jpg
 *.jpeg
-# 但应用资源图片必须入库
+# 但应用资源图片与 README 展示截图必须入库
 !app/src/main/res/**/*.png
 !app/src/main/res/**/*.jpg
 !app/src/main/res/**/*.jpeg
+!screenshots/**/*.png
+!screenshots/**/*.jpg
+!screenshots/**/*.jpeg
