@@ -119,7 +119,8 @@ object NotificationHelper {
 }
 ```
 - `showReminder`：API 33+ 先检查 `POST_NOTIFICATIONS`，未授权直接返回；用 `NotificationCompat.Builder`：
-  - `setSmallIcon(android.R.drawable.ic_dialog_info)`（不新增图标资源）
+  - `setSmallIcon(R.drawable.ic_notification)`（24dp 纯白单色、透明背景的专用通知小图标；收尾阶段由临时的 `android.R.drawable.ic_dialog_info` 替换而来）
+  - `setColor(ContextCompat.getColor(context, R.color.notification_color))`（通知栏图标强调色 `#445E91`）
   - `setContentTitle(title.ifBlank { "任务提醒" })`，`setContentText("提醒时间：$remindAtText")`
   - `setPriority(NotificationCompat.PRIORITY_HIGH)`、`setCategory(NotificationCompat.CATEGORY_REMINDER)`、`setAutoCancel(true)`
   - `setContentIntent(...)`：显式 `Intent(context, MainActivity::class.java)`，flags `FLAG_ACTIVITY_SINGLE_TOP or FLAG_ACTIVITY_CLEAR_TOP`，PendingIntent flags `FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE`，requestCode = `taskId.toInt()`
@@ -267,7 +268,7 @@ class TodoApplication : Application() {
 
 ### 5.1 通知层（F5-1）
 - 写 `NotificationHelper`；先用临时按钮或日志验证渠道创建与通知展示（也可直接等 5.2 联调）。
-- **讲解要点**：为什么渠道必须在 `Application.onCreate` 创建；`IMPORTANCE_HIGH` 才会横幅弹出；通知 id 的意义；小图标为什么用系统 drawable。
+- **讲解要点**：为什么渠道必须在 `Application.onCreate` 创建；`IMPORTANCE_HIGH` 才会横幅弹出；通知 id 的意义；通知小图标为什么必须是单色、透明底、24dp 的专用矢量图（状态栏只取 alpha 通道）。
 
 ### 5.2 调度器与到点接收（F5-2 / F5-3）
 - 写 `ReminderScheduler`、`ReminderReceiver`，Manifest 注册 Receiver。
@@ -352,7 +353,7 @@ class TodoApplication : Application() {
 8. **忘记处理 `updateStatus`**：已完成任务到点仍弹提醒。
 9. **`BootReceiver` 忘记 `goAsync()` 或忘记 `finish()`**：协程被系统提前杀掉，或广播占用超时。
 10. **`NotificationChannel` 在 `notify` 时才创建或没创建**：Android 8+ 通知不显示。
-11. **通知小图标用了彩色/自适应图标**：状态栏显示为白色方块；用系统 `android.R.drawable.ic_dialog_info` 最稳。
+11. **通知小图标用了彩色/自适应图标**：状态栏只取 alpha 通道，会显示为白色方块；必须用单色、透明底、24dp 的专用 drawable（如 `R.drawable.ic_notification`），不要直接用 `ic_launcher` 或系统 `android.R.drawable.ic_dialog_info`（会显示成圆圈 i / 惊叹号）。
 12. **从系统设置返回编辑器后提示不消失**：只在 `LaunchedEffect(Unit)` 刷新一次不够，要用 `LifecycleResumeEffect` 在回到前台时刷新。
 13. **`LocalDateTime` 转毫秒用了 UTC**：提醒时间整体偏移时区差；必须与 `Converters` 一样用 `ZoneId.systemDefault()`。
 14. **提醒时间正好等于现在**：`isAfter(now)` 为 false 不调度；别用 `>=`。

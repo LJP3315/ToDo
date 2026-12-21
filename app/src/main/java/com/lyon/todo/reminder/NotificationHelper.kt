@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.lyon.todo.MainActivity
+import com.lyon.todo.R
 
 /**
  * 提醒通知的构建与展示。渠道创建是幂等的，放在 Application.onCreate 最省心。
@@ -57,7 +58,8 @@ object NotificationHelper {
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ContextCompat.getColor(context, R.color.notification_color))
             .setContentTitle(title.ifBlank { "任务提醒" })
             .setContentText("提醒时间：$remindAtText")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
