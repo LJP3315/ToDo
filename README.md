@@ -6,6 +6,28 @@
 
 ---
 
+## 界面展示
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/home.jpg" width="240"><br>首页</td>
+    <td align="center"><img src="screenshots/detail.jpg" width="240"><br>任务详情</td>
+    <td align="center"><img src="screenshots/new-task.jpg" width="240"><br>新建任务</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/editor.jpg" width="240"><br>编辑任务</td>
+    <td align="center"><img src="screenshots/ai-create.jpg" width="240"><br>AI 创建任务</td>
+    <td align="center"><img src="screenshots/ai-plan.jpg" width="240"><br>AI 任务规划</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/ai-manage.jpg" width="240"><br>AI 管理任务</td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+
+---
+
 ## 功能一览
 
 ### 任务管理
@@ -103,6 +125,8 @@ app/src/main/java/com/lyon/todo/
 │   ├── components/            表单、分类 / 优先级选择、时间卡片等通用组件
 │   └── theme/                 颜色、字体、间距与主题
 └── util/                      时间格式化工具
+
+screenshots/                   实际运行截图（用于 README 展示）
 ```
 
 `docs/` 目录保留了开发过程中的需求文档、架构说明与各阶段设计文档，想深入了解实现细节可以查阅。
